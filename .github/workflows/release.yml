@@ -22,7 +22,8 @@ jobs:
       - run: pip install requests==2.34.2 numpy pyinstaller==6.22.3
       - run: python tests/test_engine.py
       - run: python web/public_app.py public
-      - run: pyinstaller --onefile --noconsole --noconfirm --log-level ERROR --name stock-war-room --paths public --add-data "$PWD/public/index.html;." --add-data "$PWD/public/calibration.json;." --add-data "$PWD/public/calendar.json;." public/server.py
+      - shell: pwsh
+        run: pyinstaller --onefile --noconsole --noconfirm --log-level ERROR --name stock-war-room --paths public --add-data 'public/index.html;.' --add-data 'public/calibration.json;.' --add-data 'public/calendar.json;.' public/server.py
       - name: 確認打包好的程式能啟動
         run: |
           PORT=8199 ./dist/stock-war-room.exe &
