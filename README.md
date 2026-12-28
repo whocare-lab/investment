@@ -9,7 +9,7 @@
 ## 網站版
 - `python web/build.py <輸出資料夾>` 產生靜態網站（全市場約 10 分鐘）。分析程式與電腦版共用 `app/engine.py`，在瀏覽器裡執行。
 - `.github/workflows/update.yml` 週一到週五收盤後自動重建並發布到 GitHub Pages。資料不完整時會停止，保留原本的版本。
-- `web/entry.html` 是 todo168.org 的入口檔，放在 `todo168` 專案的 `investment/index.html`。
+- `web/entry.html` 是 todo168.org 的入口檔，放在 `todo168` 專案的 `money/index.html`（主要網址 https://todo168.org/money ）與 `investment/index.html`（舊網址）。
 - 網站版刻意用中性說法。改了 `app/` 的文字後，`web/build.py` 若報「文字替換失敗」，請同步修改裡面的對照表。
 
 ## 限制
