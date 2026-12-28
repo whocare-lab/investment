@@ -32,6 +32,7 @@ HTML_TEXT = [("green:'可考慮',yellow:'先觀望',red:'不建議'", "green:'�
     ("<title>2027《羊眉吐氣》股票戰情室</title>", '<title>2027《羊眉吐氣》股票戰情室</title><meta name="description" content="輸入台灣上市櫃股票，用白話看懂短期條件與財報。僅供研究。"><meta name="robots" content="noindex"><meta name="theme-color" content="#1b64be">'),
     ('<h1>2027《羊眉吐氣》<span>股票戰情室</span></h1>', '<h1>2027《羊眉吐氣》<span>股票戰情室</span></h1><p class="sub" id="fresh" style="margin:-6px 0 10px">讀取資料中…</p>'),
     ("正在抓最新資料並分析", "正在分析"), ("通常 10 到 20 秒。當天第一次使用會久一點。", "通常幾秒鐘。第一次使用要下載分析程式，約需 10 到 30 秒。"),
+    ('<main id="out" aria-live="polite"></main>', '<main id="out" aria-live="polite"></main><p class="sub" style="text-align:center;padding:0 16px 32px;margin:0">作者 GitHub：<a href="https://github.com/whocare-lab" target="_blank" rel="noopener" style="color:var(--accent)">whocare-lab</a></p>'),
     ("setInterval(()=>fetch('/api/ping').catch(()=>{}),60000);", "")]
 
 
