@@ -289,16 +289,36 @@ def valuation(code, row, peers):
     return out
 
 
-def institutions(code, turnover_px):
+def volume_section(px):
+    """最近一個交易日的成交量，和「之前」7 日、10 日平均比（平均不含當天）。單位是張。"""
+    v = [(p[0], (p[3] or 0) / 1000) for p in px]
+    if len(v) < 11 or not v[-1][1]: return None
+    avg = lambda n: sum(x[1] for x in v[-n-1:-1]) / n
+    a7, a10 = avg(7), avg(10)
+    if not a7 or not a10: return None
+    return dict(date=v[-1][0], last=v[-1][1], avg7=a7, avg10=a10, r7=v[-1][1] / a7, r10=v[-1][1] / a10, change=px[-1][1] / px[-2][1] - 1, days=[x[0] for x in v[-11:]], bars=[x[1] for x in v[-11:]])
+
+
+INST = {"Foreign_Investor": "foreign", "Foreign_Dealer_Self": "foreign", "Investment_Trust": "trust", "Dealer_self": "dealer", "Dealer_Hedging": "dealer"}
+
+
+def institutions(code):
+    """三大法人買賣超（張）：最近一日、近 5 日、近 10 日、近 20 日，以及合計連續買超或賣超幾天。"""
     try: h = data.finmind("TaiwanStockInstitutionalInvestorsBuySell", code, (dt.date.today() - dt.timedelta(days=45)).isoformat(), 4 * data.HOUR)
     except DataError: return None
     d = {}
     for r in h:
-        k = {"Foreign_Investor": "foreign", "Investment_Trust": "trust"}.get(r["name"])
-        if k: d.setdefault(r["date"], dict(foreign=0, trust=0))[k] += r["buy"] - r["sell"]
-    days = sorted(d)[-20:]; vol = sum(p[3] for p in turnover_px[-20:]) or 1
-    return dict(days=len(days), foreign=sum(d[x]["foreign"] for x in days) / 1000, trust=sum(d[x]["trust"] for x in days) / 1000,
-                foreign_pct=sum(d[x]["foreign"] for x in days) / vol) if days else None
+        k = INST.get(r["name"])
+        if k: d.setdefault(r["date"], dict(foreign=0, trust=0, dealer=0))[k] += (r["buy"] - r["sell"]) / 1000
+    days = sorted(d)[-20:]
+    if not days: return None
+    tot = [sum(d[x].values()) for x in days]; sign = lambda x: (x > 0) - (x < 0); run = 0
+    for t in reversed(tot):
+        if not sign(tot[-1]) or sign(t) != sign(tot[-1]): break
+        run += 1
+    cols = [n for n in (1, 5, 10, 20) if n == 1 or len(days) >= n]
+    rows = [dict(key=k, name=nm, values=[sum(d[x][k] for x in days[-n:]) for n in cols]) for k, nm in (("foreign", "外資"), ("trust", "投信"), ("dealer", "自營商"))]
+    return dict(date=days[-1], cols=cols, rows=rows, total=[sum(tot[-n:]) for n in cols], run=run * sign(tot[-1]))
 
 
 # ---------- 結論 ----------
@@ -417,7 +437,7 @@ def analyze(code, with_alt=True):
     return dict(code=code, name=row["name"], market=row["market"], industry=row["industry"], fin=fin, price=price, price_date=px[-1][0], change=px[-1][1] / px[-2][1] - 1,
         verdict=v, score=sc["score"], groups=[dict(key=k, name=GROUP_NAME[k], score=x) for k, x in sc["groups"].items()], features=sc["features"], odds=odds(sc["score"]), base_win=CAL["base_win"],
         flags=flags, restricted_checked=data.restricted() is not None, pro=pro, con=con, range=dict(lo=price * float(np.exp(-sd)), hi=price * float(np.exp(sd)), pct=sd), returns=rets,
-        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), valuation=val, inst=institutions(code, px),
+        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), valuation=val, inst=institutions(code), volume=volume_section(px),
         eps={str(y): eps.get(str(y), [None] * 4) for y in s["years"]}, ttm=s["ttm"], quarters=s["quarters"][-12:], bal_hist=s["balance"][-12:],
         chart=dict(dates=[p[0] for p in px[-250:]], close=[p[2] for p in px[-250:]], ma20=ma(20), ma60=ma(60)),
         peers=[{k: x.get(k) for k in keep} for x in tops], peers_worth=ptop, self={k: row.get(k) for k in keep}, rank=rank, peer_count=len(peers),
@@ -449,7 +469,7 @@ def compare(codes):
     elif a["score"] < max(r["score"] for r in rs): head = f"{a['name']}燈號較好，另有公司分數較高但有警訊"
     else: head = f"{a['name']}短期分數最高" + ("，但也只到觀望" if a["verdict"]["level"] == 1 else "")
     return dict(head=head, answers=[dict(q="誰最會賺（ROE）", a=w("roe")), dict(q="誰的一年投資報酬率最高", a=w("y1")), dict(q="誰的每股淨值最高", a=w("bvps")), dict(q="誰相對淨值最便宜", a=w("pb"))],
-                stocks=[{k: r[k] for k in ("code", "name", "industry", "price", "verdict", "score", "odds", "flags", "pro", "con")} for r in rs], table=table)
+                stocks=[{k: r[k] for k in ("code", "name", "industry", "price", "verdict", "score", "odds", "flags", "pro", "con", "volume", "inst")} for r in rs], table=table)
 
 
 def method(): return {k: CAL[k] for k in ("tables", "spread", "n", "stocks", "first", "last", "cost", "base_win")}

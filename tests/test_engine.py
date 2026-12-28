@@ -12,6 +12,17 @@ S = lambda n, o, f=None: dict(ttm=dict(ni=n, ocf=o, fcf=f, eps=1))
 
 
 class T(unittest.TestCase):
+    def test_volume_excludes_today(self):
+        px = [(f"d{i}", 10, 10, 1000 * v) for i, v in enumerate([100, 100, 100, 200, 200, 200, 200, 200, 200, 200, 300])]; v = engine.volume_section(px)
+        self.assertEqual((v["last"], v["avg7"], v["avg10"], v["r7"]), (300, 200, 170, 1.5)); self.assertIsNone(engine.volume_section(px[:10]))
+
+    def test_institutions(self):
+        old = data.finmind; row = lambda d, n, b, s: dict(date=d, name=n, buy=b * 1000, sell=s * 1000)
+        data.finmind = lambda *a: [x for i in range(6) for x in (row(f"2026-12-0{i+1}", "Foreign_Investor", 10, 0 if i > 2 else 30), row(f"2026-12-0{i+1}", "Dealer_self", 1, 0), row(f"2026-12-0{i+1}", "Dealer_Hedging", 0, 2))]
+        try: r = engine.institutions("1")
+        finally: data.finmind = old
+        self.assertEqual((r["cols"], r["total"], r["run"]), ([1, 5], [9, -15], 3)); self.assertEqual(r["rows"][2]["values"], [-1, -5])
+
     def test_quarterly_cashflow(self):
         cf = {f"2025-{m}": {"X": v} for m, v in (("03-31", 10), ("06-30", 25), ("09-30", 20), ("12-31", 60))}
         self.assertEqual(list(engine.single_quarters(cf, "X").values()), [10, 15, -5, 40])
