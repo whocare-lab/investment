@@ -31,7 +31,7 @@ async function load(w,code){
 const parse=t=>{const j=JSON.parse(t);if(j.error)throw Error(j.error);return j};
 // 分析程式還在下載時，先顯示每天算好的燈號，手機使用者不必空等
 function peek(m,s,note){const k=s.replaceAll('臺','台').toUpperCase(),x=m.market[k]||Object.values(m.market).find(v=>v.name.replaceAll('臺','台').toUpperCase()==k),q=x&&m.quick[x.code];
- return q?`<section class="card verdict ${q.verdict.light}"><div><p class="name"><b>${esc(x.name)}</b> ${esc(x.code)}　<b>${n(x.price,2)}</b> 元</p><h2>${LT[q.verdict.light]} ${esc(q.verdict.title)}</h2><p class="lead">短期分數 <b>${n(q.score)}</b> 分。分數相近的股票，過去 100 次約 ${Math.round(q.win*100)} 次賺錢。</p><p class="sub" style="margin-top:10px">${esc(note)}</p></div></section>`:''}
+ return q?`<section class="card verdict ${q.verdict.light}"><div><p class="name"><b>${esc(x.name)}</b> ${esc(x.code)}　<b>${n(x.price,2)}</b> 元</p><h2>${LT[q.verdict.light]} ${esc(q.verdict.title)}</h2><p class="lead">短期分數 <b>${n(q.score)}</b> 分。分數相近的股票，過去 100 次約 ${Math.round(q.win*100)} 次賺錢。</p><p class="sub" style="margin-top:10px">${esc(note)}</p>${LOADER}</div></section>`:''}
 async function api(u){
  const q=new URL(u,'http://x'),s=q.searchParams.get('q')||'';
  if(q.pathname=='/api/analyze'&&!pyReady){const h=peek(await mainData,s.trim(),'這是初步結果，正在載入完整財報分析，燈號可能因財報警訊調降。');if(h)out.innerHTML=h}

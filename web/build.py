@@ -1,6 +1,6 @@
 """產生網站版：python web/build.py <輸出資料夾> [只做這些代號,逗號分隔]
 抓全市場資料、算好每檔短期分數，並把 app/ 的畫面與分析程式轉成可在瀏覽器執行的靜態網站。"""
-import datetime as dt, json, shutil, sys, time
+import datetime as dt, importlib.util, json, shutil, sys, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,11 +25,12 @@ data.prices = closed
 
 # 公開網站採用中性說法，對照表在 app/neutral.py；下面是只有網站才需要的替換。
 HTML_TEXT = COMMON_TEXT + [
-    ("<title>2027《羊眉吐氣》股票戰情室</title>", '<title>2027《羊眉吐氣》股票戰情室</title><meta name="description" content="輸入台灣上市櫃股票，用白話看懂短期條件與財報。僅供研究。"><meta name="robots" content="noindex"><meta name="theme-color" content="#1b64be">'),
+    ("<title>2027《羊眉吐氣》股票戰情室</title>", '<title>2027《羊眉吐氣》股票戰情室</title><meta name="description" content="輸入台灣上市櫃股票，用白話看懂短期條件與財報。僅供研究。"><meta name="robots" content="noindex"><meta name="theme-color" content="#fdf6df">'),
     ('<h1>2027《羊眉吐氣》<span>股票戰情室</span></h1>', '<h1>2027《羊眉吐氣》<span>股票戰情室</span></h1><p class="sub" id="fresh" style="margin:-6px 0 10px">讀取資料中…</p>'),
     ("正在抓最新資料並分析", "正在分析"), ("通常 10 到 20 秒。當天第一次使用會久一點。", "通常幾秒鐘。第一次使用要下載分析程式，約需 10 到 30 秒。"),
     ('<main id="out" aria-live="polite"></main>', '<main id="out" aria-live="polite"></main><p class="sub" style="text-align:center;padding:0 16px 32px;margin:0">作者 GitHub：<a href="https://github.com/whocare-lab" target="_blank" rel="noopener" style="color:var(--accent)">whocare-lab</a></p>'),
-    ("setInterval(()=>fetch('/api/ping').catch(()=>{}),60000);", "")]
+    ("setInterval(()=>fetch('/api/ping').catch(()=>{}),60000);", ""),
+    ("const demoData=()=>api('/api/analyze?q=2330');", "const demoData=()=>file('demo.json').then(parse).catch(()=>api('/api/analyze?q=2330'));")]
 
 
 def pages(out, build):
@@ -40,6 +41,14 @@ def pages(out, build):
     (out / "py/engine.py").write_text(swap((APP / "engine.py").read_text("utf-8"), ENGINE_TEXT), "utf-8", newline="\n")
     for f in (HERE / "data.py", HERE / "webmain.py", APP / "calibration.json", APP / "calendar.json"): shutil.copy(f, out / "py")
     (out / ".nojekyll").write_text("")
+
+
+def demo(out):
+    """先算好台積電範例，開頁就能看，也不用掉訪客的查詢次數。失敗時不擋更新，網頁會改成當場分析。"""
+    try:
+        spec = importlib.util.spec_from_file_location("neutral_engine", out / "py/engine.py"); e = importlib.util.module_from_spec(spec); spec.loader.exec_module(e)
+        (out / "demo.json").write_text(json.dumps(e.clean(e.analyze("2330")), ensure_ascii=False, separators=(",", ":")), "utf-8"); print("台積電範例完成")
+    except Exception as x: (out / "demo.json").unlink(missing_ok=True); print("台積電範例這次沒做成：", x)
 
 
 def patient(fn, enough, wait=(30, 60, 120)):
@@ -77,7 +86,7 @@ def main():
     for q in quick.values(): q["verdict"]["title"] = neutral(q["verdict"]["title"])
     build = dt.datetime.now().strftime("%Y%m%d%H%M")
     (out / "market.json").write_text(json.dumps(engine.clean(dict(market=m, rev=rev, cf=cf, restricted=bad, quick=quick, price_date=dates.most_common(1)[0][0], build=build)), ensure_ascii=False, separators=(",", ":")), "utf-8")
-    pages(out, build); print("完成", round(sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e6, 1), "MB", round(time.time() - t0), "秒")
+    pages(out, build); demo(out); print("完成", round(sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e6, 1), "MB", round(time.time() - t0), "秒")
 
 
 if __name__ == "__main__": main()
