@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>股票投資分析戰情室</title>
+<style>
+:root{color-scheme:light dark;--page:#f3f5f7;--card:#fff;--ink:#191919;--ink2:#5c6166;--line:#e2e5e9;--soft:#f0f3f6;--s1:#257de0;--s2:#f47230;--s3:#00b894;--mute:#b9c1ca;
+--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--goodbg:#e6f6e8;--warnbg:#fff4d9;--badbg:#fdeaea;--up:#c92a2b;--down:#0a7d1c;--accent:#1b64be}
+@media(prefers-color-scheme:dark){:root{--page:#101214;--card:#191919;--ink:#efefef;--ink2:#a5a9ae;--line:#313437;--soft:#24272a;--s1:#338ced;--s2:#e76624;--s3:#00a888;--mute:#535a61;--goodbg:#15301a;--warnbg:#382d12;--badbg:#3a1c1d;--up:#ff8182;--down:#4fce62;--accent:#6aabf1}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 20px 60px}h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.4}h3{font-size:16px}
+header{background:var(--card);border-bottom:1px solid var(--line)}header>div{max-width:1120px;margin:auto;padding:16px 20px}
+header h1{font-size:18px;margin-bottom:10px}form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 150px;min-width:0;font:inherit;font-size:17px;padding:10px 14px;border:1px solid var(--mute);border-radius:8px;background:var(--card);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.go{background:#1b64be;border-color:#1b64be;color:#fff;font-weight:700;padding:10px 24px}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}.modes{display:flex;gap:4px;margin-bottom:10px}.modes button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:16px;min-width:0}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.grid .card{margin:0}.grid{margin-top:16px}.grid.cmp{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.sub{color:var(--ink2);font-size:14px}.lead{font-size:17px;margin-top:4px}
+.verdict{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}.verdict.green{border-left:10px solid var(--good)}.verdict.yellow{border-left:10px solid var(--warn)}.verdict.red{border-left:10px solid var(--bad)}
+.verdict h2{font-size:31px;margin:6px 0}.name{font-size:17px}.name b{font-size:20px}.up{color:var(--up)}.down{color:var(--down)}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;max-width:330px;margin:10px 0}.dots i{aspect-ratio:1;border-radius:50%;background:var(--mute)}.dots i.w{background:var(--s1)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin:6px 0}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+ul{margin:8px 0 0;padding:0;list-style:none}li{padding:6px 0 6px 28px;position:relative}li::before{position:absolute;left:0;font-weight:700}.pro li::before{content:"＋"}.con li::before{content:"－"}.flag{background:var(--badbg);border-radius:8px;padding:12px 16px;margin-top:14px}.flag li::before{content:"！"}
+.meter{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:4px 0 12px}.meter i{display:block;height:100%;background:var(--s1);border-radius:4px}.row{display:flex;justify-content:space-between;gap:12px}
+.chip{display:inline-block;font-size:13px;padding:1px 9px;border-radius:6px;background:var(--soft);white-space:nowrap}.chip.good{background:var(--goodbg)}.chip.warn{background:var(--warnbg)}.chip.bad{background:var(--badbg)}
+.item{padding:12px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}.item b.v{font-size:18px}.item details{font-size:14px;color:var(--ink2)}summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}th:first-child,td:first-child{text-align:left}td.how{white-space:normal;min-width:210px;text-align:left;color:var(--ink2);font-size:14px}tr.me td{background:var(--soft);font-weight:700}td.win{background:var(--goodbg);font-weight:700}
+svg{display:block;width:100%;height:auto;margin-top:8px}svg text{fill:var(--ink2);font-size:12px;font-family:inherit}svg .val{fill:var(--ink)}[data-tip]{outline-offset:1px}rect[data-tip]:hover{opacity:.8}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:6px 10px;border-radius:6px;max-width:260px;white-space:pre-line;display:none}
+.seg{display:flex;gap:2px;height:28px;margin:4px 0}.seg i{border-radius:4px;min-width:0}.link{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline;font-size:inherit}.hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.pick{font-size:17px;font-weight:700;padding:4px 14px;border-radius:8px;background:var(--soft)}.pick.green{background:var(--goodbg)}.pick.yellow{background:var(--warnbg)}.pick.red{background:var(--badbg)}.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{color:var(--ink2);font-size:13px;margin-top:24px}.empty{padding:44px 22px}
+.jump{display:none}
+@media(max-width:760px){body{font-size:17px}.sub,.key,.item details,summary,td.how{font-size:15px}.chip{font-size:14px}footer{font-size:14px}header>div{padding:12px 14px}main{padding:0 12px calc(40px + env(safe-area-inset-bottom))}
+.modes button{flex:1}button{min-height:46px}.link{min-height:0;text-align:left}input{flex-basis:100%;font-size:18px;min-height:50px}button.go{flex:1;min-height:52px;font-size:18px}summary{padding:10px 0}
+.verdict{grid-template-columns:minmax(0,1fr);gap:20px}.verdict h2{font-size:26px;line-height:1.35}.lead{font-size:18px}.card{padding:18px 16px;margin-top:12px}.grid{gap:12px;margin-top:12px}.dots{max-width:none}
+.jump{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--page);margin:0 -12px;padding:10px 12px;scrollbar-width:none}.jump button{flex:none;padding:6px 14px;min-height:44px}section{scroll-margin-top:68px}
+.stack table,.stack tbody{display:block}.stack tr:first-child{display:none}.stack tr{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}.stack tr.me{background:var(--soft)}.stack tr.me td{background:none}
+.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0;white-space:normal;font-size:16px}.stack td::before{content:attr(data-l);color:var(--ink2);font-weight:400;flex:none}.stack td:first-child{font-size:18px;font-weight:700}.stack td:first-child::before{content:none}
+.stack td.win{padding:4px 8px;margin:0 -8px;border-radius:6px}.stack td.how{display:block;min-width:0}.stack td.how::before{content:none}.stack td button{width:100%}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>股票投資分析戰情室</h1>
+<div class="modes"><button type="button" id="m1" aria-pressed="true">分析一檔</button><button type="button" id="m3" aria-pressed="false">比較三檔</button></div>
+<form id="f"></form>
+</div></header>
+<main id="out" aria-live="polite"></main>
+<div id="tip" role="tooltip"></div>
+<script>
+const $=s=>document.querySelector(s),out=$('#out');let mode=1,busy=false,seq=0;
+const phone=()=>innerWidth<=760;let redraw=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const no=x=>x===null||x===undefined;
+const n=(x,d=0)=>no(x)?'—':x.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
+const p=(x,d=1)=>no(x)?'—':n(x*100,d)+'%',sp=(x,d=1)=>no(x)?'—':(x>0?'+':'')+p(x,d);
+const chg=x=>no(x)?'—':`<span class="${x>0?'up':x<0?'down':''}">${x>0?'▲ ':x<0?'▼ ':''}${sp(x)}</span>`;
+const yi=x=>no(x)?'—':n(x/1e8,Math.abs(x)<1e10?1:0)+' 億';
+const chip=t=>t?`<span class="chip ${t}">${{good:'✓ 良好',ok:'○ 普通',warn:'△ 留意',bad:'✕ 警訊',info:'說明'}[t]}</span>`:'';
+const fmt=(k,v)=>k=='p'?p(v):k=='y'?(no(v)?'—':n(v,2)+'%'):n(v,+k[1]);
+const table=(h,rows)=>`<details><summary>看數字表</summary><div class="scroll"><table><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+const key=a=>`<div class="key">${a.map(([c,t])=>`<span style="--c:var(--${c})">${esc(t)}</span>`).join('')}</div>`;
+
+function ticks(lo,hi){const r=(hi-lo)/4||1,m=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(k=>k*m).find(k=>k>=r);const a=[];for(let v=Math.floor(lo/s)*s;v<hi+s*.999;v+=s)a.push(+v.toFixed(10));return a}
+const tl=v=>v.toLocaleString('zh-TW',{maximumFractionDigits:2});
+// 直條圖：groups=[{label,vals:[..]}]；colors 對應每個數列；tip(g,i) 為提示文字
+function bars(groups,colors,{tip,f=tl,h=220,label=false,color}={}){
+ const W=phone()?330:560,L=phone()?40:46,B=26,T=20,all=groups.flatMap(g=>g.vals).filter(v=>!no(v));if(!all.length)return'<p class="sub">沒有資料</p>';
+ const tk=ticks(Math.min(0,...all),Math.max(0,...all)),lo=tk[0],hi=tk.at(-1),y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo)),bw=(W-L)/groups.length,k=colors.length,tight=phone()&&k>2,w=Math.min(24,(bw*.72-(k-1)*2)/k);
+ let s=tk.map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`).join('');
+ groups.forEach((g,gi)=>{const cx=L+bw*(gi+.5);s+=`<text x="${cx}" y="${h-7}" text-anchor="middle">${esc(g.label)}</text>`;
+  g.vals.forEach((v,i)=>{if(no(v))return;const x=cx-(k*w+(k-1)*2)/2+i*(w+2),a=y(0),b=y(v),H=Math.abs(a-b),r=Math.min(4,H,w/2),t=v>=0;
+   s+=`<path d="${t?`M${x} ${a}V${b+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${a}z`:`M${x} ${a}V${b-r}q0 ${r} ${r} ${r}h${w-2*r}q${r} 0 ${r} ${-r}V${a}z`}" fill="var(--${color?color(g,gi):colors[i]})"/><rect x="${x-1}" y="${T}" width="${w+2}" height="${h-T-B}" fill="transparent" data-tip="${esc(tip(g,i))}"/>`;
+   if(label)s+=`<text class="val" x="${x+w/2}" y="${t?b-5:b+14}" text-anchor="middle">${tight?f(v).replace("%",""):f(v)}</text>`})});
+ return`<svg viewBox="0 0 ${W} ${h}" role="img">${s}</svg>`}
+// 折線圖：series=[{name,c,v}]
+function lines(xs,series,{f=tl,h=260,W=1040,every}={}){if(phone()){W=330;h=230;every=Math.ceil(xs.length/4)}
+ const L=54,B=26,T=12,R=12,all=series.flatMap(s=>s.v).filter(v=>!no(v));if(!all.length)return'<p class="sub">沒有資料</p>';
+ const tk=ticks(Math.min(...all),Math.max(...all)),lo=tk[0],hi=tk.at(-1),X=i=>L+(W-L-R)*(xs.length<2?.5:i/(xs.length-1)),y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
+ let s=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`).join('');
+ const e=every||Math.ceil(xs.length/6);xs.forEach((x,i)=>{if(i%e==0&&(i==0||X(i)<W-R-20))s+=`<text x="${X(i)}" y="${h-7}" text-anchor="${i?'middle':'start'}">${esc(x.length>7?x.slice(0,7):x)}</text>`});
+ for(const q of[...series].reverse()){let d='',pen=false;q.v.forEach((v,i)=>{if(no(v)){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});s+=`<path d="${d}" fill="none" stroke="var(--${q.c})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}
+ const w=(W-L-R)/xs.length;xs.forEach((x,i)=>s+=`<rect class="hit" x="${X(i)-w/2}" y="${T}" width="${w}" height="${h-T-B}" fill="transparent" data-tip="${esc(x+'\n'+series.map(q=>q.name+' '+(no(q.v[i])?'—':f(q.v[i]))).join('\n'))}"/>`);
+ return`<svg viewBox="0 0 ${W} ${h}" role="img">${s}</svg>`}
+function seg(parts){const t=parts.reduce((a,x)=>a+Math.max(x[1]||0,0),0)||1;return`<div class="seg">${parts.filter(x=>x[1]>0).map(x=>`<i style="width:${x[1]/t*100}%;background:var(--${x[2]})" data-tip="${esc(x[0]+' '+yi(x[1])+'（'+p(x[1]/t,0)+'）')}"></i>`).join('')}</div><div class="key">${parts.filter(x=>x[1]>0).map(x=>`<span style="--c:var(--${x[2]})">${esc(x[0])} ${p(x[1]/t,0)}</span>`).join('')}</div>`}
+const items=a=>a.map(x=>`<div class="item"><div class="row"><span>${esc(x.name)}</span>${chip(x.tone)}</div><b class="v">${esc(x.value)}</b><p>${esc(x.plain)}</p><details><summary>這是什麼？</summary>${esc(x.how)}</details></div>`).join('');
+
+function dots(o){const w=Math.round(o.win*100);return`<div class="dots" role="img" aria-label="100 次中約 ${w} 次賺錢">${Array.from({length:100},(_,i)=>`<i class="${i<w?'w':''}"></i>`).join('')}</div>${key([['s1',`賺錢 ${w} 次`],['mute',`沒賺到 ${100-w} 次`]])}`}
+
+function plain(d){const w=Math.round(d.odds.win*100),s=`過去分數相近時，100 次約 ${w} 次賺錢`;return d.verdict.light=="green"?`條件比多數股票好，但${s}，仍接近丟銅板。真的要買，只用賠得起的錢。`:d.verdict.light=="yellow"?`好壞互相抵銷，${s}。沒有非買不可的理由。`:d.flags.length?`有重要警訊，短期進場的風險偏高。`:`短期條件比多數股票差，${s}，不值得冒這個險。`}
+function render(d){
+ const v=d.verdict,o=d.odds,b=d.bal_hist.at(-1),q=d.quarters,L=v.light,years=Object.keys(d.eps);
+ const eg=years.flatMap(y=>d.eps[y].map((e,i)=>({label:i==0?y:'',vals:[e],y,q:i+1})));
+ const best=d.alt&&d.alt.best;
+ return`<section class="card verdict ${L}"><div>
+ <p class="name"><b>${esc(d.name)}</b> ${esc(d.code)}　${esc(d.market)}・${esc(d.industry)}　<b>${n(d.price,2)}</b> 元 ${chg(d.change)}</p>
+ <h2>${{green:'🟢',yellow:'🟡',red:'🔴'}[L]} ${esc(v.title)}</h2>
+ <p class="lead"><b>${esc(plain(d))}</b></p><p class="sub" style="margin-top:8px">短期分數 <b>${n(d.score)}</b> 分（滿分 100）。55 分以上且沒有警訊才亮綠燈，未滿 45 分亮紅燈。</p>
+ ${d.flags.length?`<div class="flag"><b>重要警訊，燈號已因此調降</b><ul>${d.flags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+ ${best?`<p style="margin-top:14px">同產業裡，<button class="link" data-go="${esc(best.code)}">${esc(best.name)}（${esc(best.code)}）</button>短期條件更好：${n(best.score)} 分，營收年增 ${sp(best.rev_yoy)}。</p>`:d.alt?`<p style="margin-top:14px" class="sub">同產業中，沒有找到短期條件明顯更好的股票。</p>`:''}
+ </div><div><h3>分數相近的股票，持有一個月的結果</h3>${dots(o)}
+ <p class="sub">2022 年以來 ${n(o.n)} 次紀錄，已扣手續費與稅。平均 ${sp(o.mean)}，其中 ${p(o.bad,0)} 的情況跌超過 10%。隨便挑一檔的賺錢機率是 ${p(d.base_win,0)}。</p></div></section>
+ <div class="grid"><section class="card pro"><h2>支持買進的理由</h2><ul>${d.pro.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>目前找不到明顯優點。</li>'}</ul></section>
+ <section class="card con"><h2>要小心的地方</h2><ul>${d.con.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>目前沒有明顯缺點，但股價仍可能下跌。</li>'}</ul></section></div>
+ <div class="grid"><section class="card"><h2>分數怎麼來的</h2><p class="sub">50 分是一般水準，三項各占三分之一。</p><div style="margin-top:12px">${d.groups.map(g=>`<div class="row"><span>${esc(g.name)}</span><b>${n(g.score)}</b></div><div class="meter"><i style="width:${g.score}%"></i></div>`).join('')}</div>
+ <p class="sub">營收動能：${esc(d.rev_month)}營收年增率，以及成長有沒有加快。股價強度：離近半年高點多遠、最近買氣。穩定度：平常漲跌幅度大不大。${d.fin?'金融股的月營收受市場行情影響很大，這項參考性較低。':''}</p></section>
+ <section class="card"><h2>一個月可能漲跌多少</h2><p class="lead">約 <b>${n(d.range.lo,1)}</b> 到 <b>${n(d.range.hi,1)}</b> 元（上下各約 ${p(d.range.pct,0)}）</p><p class="sub">依最近 60 天的波動推估，約三次有兩次會落在這個範圍。這是風險大小，不是目標價。</p>
+ <div class="scroll"><table><tr><th>過去含息報酬</th><th>一個月</th><th>三個月</th><th>一年</th><th>三年</th></tr><tr><td>${esc(d.name)}</td><td>${chg(d.returns.m1)}</td><td>${chg(d.returns.m3)}</td><td>${chg(d.returns.y1)}</td><td>${chg(d.returns.y3)}</td></tr></table></div></section></div>
+ <section class="card"><h2>近一年股價</h2>${key([['s1','股價（已還原股息）'],['s2','20 日平均'],['s3','60 日平均']])}${lines(d.chart.dates,[{name:'股價',c:'s1',v:d.chart.close},{name:'20日平均',c:'s2',v:d.chart.ma20},{name:'60日平均',c:'s3',v:d.chart.ma60}])}
+ ${d.inst?`<p>近 ${d.inst.days} 個交易日，外資${d.inst.foreign>=0?'買超':'賣超'} ${n(Math.abs(d.inst.foreign))} 張，投信${d.inst.trust>=0?'買超':'賣超'} ${n(Math.abs(d.inst.trust))} 張。<span class="sub">回測中這兩項的預測力不穩定，所以只供參考、不計分。</span></p>`:''}</section>
+ <div class="grid"><section class="card"><h2>每一季賺多少（EPS）</h2><p>近四季每股共賺 <b>${n(d.ttm.eps,2)}</b> 元。</p>${bars(eg,['s1'],{tip:g=>`${g.y} 第 ${g.q} 季\nEPS ${n(g.vals[0],2)} 元`,color:g=>g.y==years.at(-1)?'s1':'mute'})}${key([['s1',years.at(-1)+' 年'],['mute','過去三年']])}${table(['年度','第1季','第2季','第3季','第4季'],years.map(y=>[y,...d.eps[y].map(x=>n(x,2))]))}</section>
+ <section class="card"><h2>淡季與旺季</h2><p>${esc(d.season.text||'沒有完整年度資料。')}</p>${d.season.quarters?seasonChart(d.season):''}</section>
+ <section class="card"><h2>和過去兩年同月相比</h2><p>${sameText(d.season.same)}</p>${bars(d.season.same.map(x=>({label:x.label,vals:[no(x.rev)?null:x.rev/1e8]})),['s1'],{label:true,h:200,f:x=>n(x,x<100&&x%1?1:0),tip:g=>`${g.label}營收 ${n(g.vals[0],1)} 億元`})}
+ <p class="sub">單位：億元</p>${d.months.map(m=>`<p>${m.month} 月股價：${m.items.map(i=>`${i.year} 年 ${chg(i.ret)}`).join('、')||'沒有紀錄'}</p>`).join('')}<p class="sub">只有兩三年的樣本，不能當成規律。</p></section>
+ <section class="card"><h2>${esc(d.cash.title)} ${chip(d.cash.tone)}</h2><p>${esc(d.cash.text)}</p>${d.fin?'':key([['s1','帳面獲利'],['s2','本業收進的現金']])+bars(q.slice(-8).map(x=>({label:x.q.slice(2),vals:[no(x.ni)?null:x.ni/1e8,no(x.ocf)?null:x.ocf/1e8]})),['s1','s2'],{tip:(g,i)=>`20${g.label} ${i?'本業收進現金':'帳面獲利'}\n${n(g.vals[i],1)} 億元`})+'<p class="sub">單位：億元。橘色長期比藍色高，代表獲利是真的收到錢。</p>'+table(['季','帳面獲利','本業現金','扣掉投資後'],q.map(x=>[x.q,yi(x.ni),yi(x.ocf),yi(x.fcf)]))+cashCmp(d.cash_cmp)}</section></div>
+ <section class="card"><h2>產業競爭力：${esc(d.compete.title)}</h2><p>和 ${d.peer_count} 家上市櫃「${esc(d.industry)}」公司相比。${esc(d.compete.size)}${esc(d.compete.trend||'')}</p><div class="grid" style="margin-top:0"><div>${d.compete.items.map(x=>`<div class="item"><div class="row"><span>${esc(x.name)}</span>${chip(x.tone)}</div><b class="v">${p(x.value)}</b> <span class="sub">同業中間值 ${p(x.median)}</span><p>${esc(x.plain)}</p><details><summary>這是什麼？</summary>${esc(x.how)}</details></div>`).join('')}</div>
+ ${d.fin?'':`<div><h3 style="margin-top:12px">獲利率走勢</h3>${key([['s1','毛利率'],['s2','營業利益率'],['s3','淨利率']])}${lines(q.map(x=>x.q),[['gm','毛利率','s1'],['om','營業利益率','s2'],['nm','淨利率','s3']].map(([k,nm,c])=>({name:nm,c,v:q.map(x=>no(x[k])?null:x[k]*100)})),{W:520,h:280,f:x=>tl(+x.toFixed(1))+'%',every:3})}${table(['季','毛利率','營業利益率','淨利率'],q.map(x=>[x.q,p(x.gm),p(x.om),p(x.nm)]))}</div>`}</div></section>
+ ${structure(d)}
+ <div class="grid">${d.fin?'':`<section class="card"><h2>資產負債表・近看</h2><p class="sub">每天的營運健不健康：欠款、存貨、還債。</p>${items(d.balance.micro)}</section>`}
+ <section class="card"><h2>資產負債表・遠看</h2><p class="sub">整間公司的家底和資金來源。</p><h3 style="margin-top:12px">錢放在哪裡</h3>${assets(b)}<h3 style="margin-top:12px">錢從哪裡來</h3>${seg([['欠別人的（負債）',b.liab,'s2'],['股東的（淨值）',b.equity,'s1']])}${items(d.balance.macro)}</section>
+ <section class="card"><h2>現在價格貴不貴</h2>${Object.values(d.valuation).map(x=>`<div class="item"><div class="row"><span>${x.name}${x.focus?'（這類公司優先看這個）':''}</span>${chip(x.tone)}</div><b class="v">${n(x.value,2)} 倍</b> <span class="sub">自己三年中間值 ${n(x.median,2)}，同業中間值 ${n(x.peer_median,2)}</span><p>${esc(x.plain)}${esc(x.peer_text||'')}</p></div>`).join('')}
+ <div class="item"><span>殖利率</span><br><b class="v">${no(d.self.dy)?'—':n(d.self.dy,2)+'%'}</b><p>用現在價格買，一年約可領到的股息比例。</p></div><p class="sub">本益比：照現在獲利，幾年賺回股價。股價淨值比：股價是公司家底的幾倍。</p></section></div>
+ <section class="card"><div class="hd"><h2>和同業前三大比較</h2>${pick(d.peers_worth)}</div><p>依公司市值排名，${esc(d.name)}在 ${d.peer_count} 家中排第 ${d.rank??'—'}。<span class="sub">「值得買」只看未來一個月的條件，不是公司好壞。其他公司只做基本檢查，買前請先按完整分析。</span></p>${peers(d)}</section>
+ ${d.alt?`<section class="card"><div class="hd"><h2>同產業短期分數較高的股票</h2>${pick(d.alt.worth)}</div><p class="sub">從同產業挑出成交活絡、有獲利、營收動能最強的 ${d.alt.checked} 檔來評分，並非逐檔檢查。產業是交易所的分類，業務可能差很多。</p>${d.alt.list.length?`<div class="scroll stack"><table><tr><th>股票</th><th>短期判斷</th><th>短期分數</th><th>營收年增</th><th>近一個月</th><th>離半年高點</th><th></th></tr>${[...d.alt.list,d.alt.me].sort((a,b)=>b.score-a.score).map(x=>`<tr class="${x.code==d.code?'me':''}"><td>${star(d.alt.worth,x)}${esc(x.name)} ${esc(x.code)}</td><td>${lamp(x)}</td><td>${n(x.score)}</td><td>${sp(x.rev_yoy)}</td><td>${chg(x.m1)}</td><td>${p(x.hi120)}</td><td>${x.code==d.code?'目前這檔':`<button data-go="${esc(x.code)}">分析</button>`}</td></tr>`).join('')}</table></div>`:'<p>目前沒有符合條件的股票。</p>'}</section>`:''}
+ <section class="card" id="cal">載入中…</section><section class="card" id="method"><details><summary>這套分數準不準？</summary><div id="mbody">載入中…</div></details></section>${foot(d)}`}
+function seasonChart(s){const c=['s1','s2','s3'].slice(0,s.years.length);return key(s.years.map((y,i)=>[c[i],y+' 年']))+bars([0,1,2,3].map(q=>({label:`第${q+1}季`,q,vals:s.per.map(p=>p[q]*100)})),c,{f:x=>n(x)+'%',label:true,h:230,tip:(g,i)=>`${s.years[i]} 年${g.label}\n占全年營收 ${n(g.vals[i],1)}%\n營收 ${yi(s.amounts[s.years[i]][g.q])}`})+'<p class="sub">每根柱子是該季占當年營收的比例。同一季三年都高，才算穩定的旺季。</p>'+table(['年度營收','第1季','第2季','第3季','第4季'],Object.keys(s.amounts).map(y=>[y,...s.amounts[y].map(yi)]))}
+function structure(d){const x=d.structure;if(!x)return'';const a=x.now,b=x.prev,row=(t,k,c)=>`<div class="row"><span>${t}</span><span><b>${n(a[k]*100,1)}</b> 元${b?` <span class="sub">一年前 ${n(b[k]*100,1)}</span>`:''}</span></div><div class="meter"><i style="width:${Math.min(100,Math.max(0,a[k]*100))}%;background:var(--${c})"></i></div>`;
+ return`<section class="card"><h2>獲利結構：${esc(x.title)} ${chip(x.tone)}</h2><p>${esc(x.text)}</p><div class="grid" style="margin-top:12px"><div><h3 style="margin-bottom:8px">每賣 100 元，錢去了哪裡</h3>${row('材料與製造成本','cost','mute')}${row('薪水、行銷、研發等費用','opex','mute')}${row('本業利潤','op','s1')}${row('業外損益（負數是虧損）','other','s2')}${row('繳稅','tax','mute')}${row('最後放進口袋','net','s1')}</div>
+ <div><h3 style="margin-bottom:8px">股東報酬率靠什麼撐</h3><div class="scroll"><table style="margin-top:0"><tr><th>三個來源</th><th>近四季</th><th>一年前</th></tr><tr><td>利潤高不高（淨利率）</td><td>${p(a.net)}</td><td>${b?p(b.net):'—'}</td></tr><tr><td>周轉快不快（營收÷資產）</td><td>${n(a.turn,2)} 次</td><td>${b?n(b.turn,2)+' 次':'—'}</td></tr><tr><td>借錢放大（資產÷淨值）</td><td>${n(a.lev,2)} 倍</td><td>${b?n(b.lev,2)+' 倍':'—'}</td></tr></table></div><p style="margin-top:12px">${esc(x.kind||'')}</p></div></div></section>`}
+function cashCmp(c){if(!c)return'';return`<div class="item" style="margin-top:12px"><div class="row"><span>和 ${c.count} 家同業比</span>${chip(c.tone)}</div><p>${esc(c.plain)}${no(c.median)?'':` <span class="sub">同業中間值 ${n(c.median*100)} 元。</span>`}</p></div><div class="item"><span>和自己過去三年比</span><p>${esc(c.own||'完整年度資料不足。')}</p>${c.years.length?`<div class="scroll"><table><tr><th>年度</th><th>帳面獲利</th><th>本業現金</th><th>每賺100元收進</th></tr>${c.years.map(y=>`<tr><td>${y.year}${y.quarters<4?`（前${y.quarters}季）`:''}</td><td>${yi(y.ni)}</td><td>${yi(y.ocf)}</td><td>${no(y.ratio)?'虧損':n(y.ratio*100)+' 元'}</td></tr>`).join('')}</table></div>`:''}</div>`}
+function calHtml(c){const w=c.windows,good=w.filter(x=>x.solid),dec=c.today.slice(5,7)=='12',t=c.trust;
+ return`<h2>挑日子買有用嗎？結算、月底、做帳</h2><p class="lead"><b>大多沒用。</b>用 ${c.first.slice(0,4)} 年以來的大盤驗證 ${w.length} 種時段，${good.length?`只有「${good.map(x=>esc(x.name)).join('、')}」通過檢驗`:'沒有一種通過檢驗'}。</p>
+ <ul class="pro"><li>結算前或結算後買：沒有可靠差別。結算日當天的漲跌幅度（平均 ${p(c.vol.settle,2)}）也不比平常（${p(c.vol.normal,2)}）大。</li><li>月底買、月初賣：平均略好，但近十年優勢變小，扣掉交易成本後所剩不多。</li><li>季底投信做帳：投信買最多的股票，季底最後 5 日和其他股票幾乎一樣（只差 ${p(t.q_end.mean,2)}，${t.q_end.n} 次紀錄）。</li>${good.map(x=>`<li>${esc(x.name)}：${x.n} 年裡有 ${n(x.win*x.n)} 年上漲，平均 ${sp(x.mean)}。但樣本只有 ${x.n} 次，而且這是大盤，不是個股。${dec?'今年這段期間已經在進行中，現在才買只吃得到剩下的部分。':''}</li>`).join('')}</ul>
+ <h3 style="margin-top:14px">接下來的日期</h3><p>${c.dates.map(x=>`${esc(x.name)}：<b>${esc(x.date.replaceAll('-','/'))}</b>`).join('　')}</p><p class="sub">遇到休市會順延或提前。這些日期不影響短期分數；真正對股價有用的日子是每月營收公布，因為會帶來新消息。</p>
+ <details><summary>看驗證結果</summary><div class="scroll stack"><table><tr><th>時段（大盤）</th><th>次數</th><th>平均漲跌</th><th>平常同樣天數</th><th>上漲機率</th><th>平常</th><th>可靠嗎</th></tr>${w.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.n}</td><td>${sp(x.mean,2)}</td><td>${sp(x.base,2)}</td><td>${p(x.win,0)}</td><td>${p(x.base_win,0)}</td><td>${x.solid?'✓ 是':x.early*x.late<=0?'前後期不一致':'可能是運氣'}</td></tr>`).join('')}</table></div><p class="sub">把 ${c.first.slice(0,4)} 至 ${c.last.slice(0,4)} 年切成前後兩半，方向要一致且差異夠大，才算可靠。</p></details>`}
+async function loadCal(){const e=$('#cal');if(!e)return;try{const h=calHtml(await api('/api/calendar'));if(e.isConnected){e.innerHTML=h;label()}}catch(x){e.textContent=x.message}}
+function assets(b){const a=b.assets||0,known=[['現金',b.cash,'s1'],['客戶欠款',b.ar,'s2'],['存貨',b.inv,'s3'],['廠房設備',b.ppe,'accent']];return seg([...known,['其他',a-known.reduce((s,x)=>s+(x[1]||0),0),'mute']])}
+function sameText(a){if(a.length<3||no(a[2].rev))return'資料不足。';const g=[1,0].map(i=>no(a[i].rev)||a[i].rev<=0?null:a[2].rev/a[i].rev-1);return`${esc(a[2].label)}營收比去年同月 ${sp(g[0])}，比前年同月 ${sp(g[1])}。`}
+const LT={green:'🟢',yellow:'🟡',red:'🔴'},LW={green:'可考慮',yellow:'先觀望',red:'不建議'};
+const pick=w=>w?`<span class="pick ${w.light}">${LT[w.light]} ${esc(w.text)}</span>`:'';
+const lamp=x=>x.verdict?`${LT[x.verdict.light]} ${LW[x.verdict.light]}`:'—',star=(w,x)=>w&&w.codes.includes(x.code)?'★ ':'';
+function peers(d){const rows=[...d.peers];if(!rows.some(x=>x.code==d.code))rows.push(d.self);const c=[['短期判斷',lamp],['短期分數',x=>n(x.score)],['市值',x=>yi(x.mcap)],['今年 EPS',x=>n(x.eps,2)],['毛利率',x=>p(x.gm)],['淨利率',x=>p(x.nm)],['ROE（年化）',x=>p(x.roe)],['負債比',x=>p(x.debt,0)],['本益比',x=>n(x.pe,1)],['股價淨值比',x=>n(x.pb,2)],['營收年增',x=>sp(x.rev_yoy)]];
+ return`<div class="scroll stack"><table><tr><th>公司</th>${c.map(x=>`<th>${x[0]}</th>`).join('')}</tr>${rows.map(x=>`<tr class="${x.code==d.code?'me':''}"><td>${star(d.peers_worth,x)}${esc(x.name)} ${esc(x.code)}</td>${c.map(k=>`<td>${k[1](x)}</td>`).join('')}</tr>`).join('')}</table></div>`}
+const foot=d=>`<footer>股價 ${esc(d.price_date)}，財報 ${esc(d.report)}，營收 ${esc(d.rev_month)}。${d.restricted_checked?'':'這次沒有連上處置股票名單，請自行確認。'}資料來自證交所、櫃買中心、公開資訊觀測站、FinMind 與 Yahoo。紅色代表上漲、綠色代表下跌；燈號則是綠燈條件較好。<br>這是用固定規則算出的研究工具，不是投資顧問，也不了解你的財務狀況。短期股價沒有人能準確預測，買賣前請自行判斷。</footer>`;
+function methodHtml(m){const t=(x,nm)=>`<h3 style="margin-top:16px">${nm}</h3><div class="scroll"><table><tr><th>短期分數</th><th>次數</th><th>賺錢機率</th><th>平均報酬</th><th>跌超過 10%</th></tr>${x.map(r=>`<tr><td>${r.lo}–${r.hi}</td><td>${n(r.n)}</td><td>${p(r.win)}</td><td>${sp(r.mean)}</td><td>${p(r.bad)}</td></tr>`).join('')}</table></div>`,s=m.spread;
+ return`<p>誠實的答案：有一點用，但不強。用 ${m.stocks} 檔隨機抽出的股票、${n(m.n)} 次紀錄測試，每月營收公布後買進，持有 21 個交易日，扣掉 ${p(m.cost,3)} 的手續費與稅。</p>
+ <p>每月最高分的五分之一，比最低分的五分之一平均多賺：設計期間 ${p(s.train.mean)}，之後的驗收期間 ${p(s.test.mean)}（誤差範圍 ${p(s.test.lo)} 到 ${p(s.test.hi)}，下緣碰到 0，所以不能排除是運氣）。</p>${t(m.tables.train,'設計期間 2022–2024')}${t(m.tables.test,'驗收期間 2025–2026（沒有用來設計公式）')}
+ <p class="sub">限制：樣本幾乎都是存活到現在的公司，結果可能偏樂觀；紅色警訊的調降規則是風險控管常識，沒有另外回測。</p>`}
+function renderCmp(d){return`<section class="card"><h2 style="font-size:28px">${esc(d.head)}</h2><div class="grid" style="margin-top:8px">${d.answers.map(a=>`<div><span class="sub">${esc(a.q)}</span><br><b style="font-size:20px">${esc(a.a||'無法比較')}</b></div>`).join('')}</div></section>
+ <div class="grid cmp">${d.stocks.map(s=>`<section class="card"><p class="name"><b>${esc(s.name)}</b> ${esc(s.code)}・${esc(s.industry)}</p><h3 style="font-size:18px">${{green:'🟢',yellow:'🟡',red:'🔴'}[s.verdict.light]} ${esc(s.verdict.title)}</h3><p>短期分數 <b>${n(s.score)}</b>，相近分數過去一個月賺錢機率 ${p(s.odds.win,0)}</p>${s.flags.length?`<div class="flag"><ul>${s.flags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}<ul class="pro">${s.pro.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><ul class="con" style="margin:0">${s.con.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button data-go="${esc(s.code)}" style="margin-top:12px">看完整分析</button></section>`).join('')}</div>
+ <section class="card"><h2>逐項比較</h2><p class="sub">綠底是該項最好的一檔。產業不同時，毛利率、負債、本益比本來就有差異，看參考就好。</p><div class="scroll stack"><table><tr><th>項目</th>${d.stocks.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th style="text-align:left">怎麼看</th></tr>${d.table.map(t=>`<tr><td>${esc(t.name)}</td>${t.values.map((v,i)=>`<td class="${i===t.win?'win':''}">${i===t.win?'★ ':''}${fmt(t.fmt,v)}</td>`).join('')}<td class="how">${esc(t.how)}</td></tr>`).join('')}</table></div></section>
+ <footer>這是用固定規則算出的研究工具，不是投資顧問，也不了解你的財務狀況。短期股價沒有人能準確預測，買賣前請自行判斷。</footer>`}
+
+function form(vals=[]){$('#f').innerHTML=(mode==1?['股票名稱或代號，例如 台積電 或 2330']:['第一檔，例如 台積電','第二檔，例如 長榮','第三檔（可不填）']).map((t,i)=>`<input aria-label="${t}" placeholder="${t}" maxlength="20" autocomplete="off" value="${esc(vals[i])}">`).join('')+`<button class="go">${mode==1?'分析':'比較'}</button>`;$('#m1').setAttribute('aria-pressed',mode==1);$('#m3').setAttribute('aria-pressed',mode==3)}
+const start=()=>out.innerHTML=`<section class="card empty"><h2>${mode==1?'輸入一檔股票，看它適不適合短期一個月內買賣':'輸入兩到三檔股票，看哪一檔比較好'}</h2><p class="lead">上市、上櫃公司都可以。ETF 和興櫃股票目前不支援。</p><div class="choices">${(mode==1?['台積電','長榮','富邦金']:['台積電,長榮,富邦金']).map(x=>`<button data-try="${x}">${x.replaceAll(',','、')}</button>`).join('')}</div>${mode==1&&recent().length?`<h3 style="margin-top:22px">最近查過</h3><div class="choices">${recent().map(x=>`<button data-try="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}</section>`;
+async function api(u){let r;try{r=await fetch(u)}catch{throw Error('程式已經停止，請重新開啟戰情室。')}const j=await r.json();if(j.error)throw Error(j.error);return j}
+const JUMPS=[['有利','好壞'],['支持','好壞'],['分數怎麼來','分數'],['近一年','股價'],['每一季','EPS'],['淡季','淡旺季'],['產業競爭力','競爭力'],['獲利結構','獲利結構'],['資產負債表・近看','家底'],['現在價格','貴不貴'],['和同業','同業']];
+function finish(){loadCal();label();const m=$('#method details');if(m)m.addEventListener('toggle',async()=>{try{$('#mbody').innerHTML=methodHtml(await api('/api/method'))}catch(e){$('#mbody').textContent=e.message}},{once:true});
+ const v=$('.verdict');if(!v)return;const nav=document.createElement('nav');nav.className='jump';nav.setAttribute('aria-label','跳到段落');
+ for(const[k,t]of JUMPS){const h=[...document.querySelectorAll('main h2')].find(x=>x.textContent.startsWith(k));if(!h)continue;const b=document.createElement('button');b.textContent=t;b.onclick=()=>h.closest('section').scrollIntoView({behavior:'smooth'});nav.append(b)}v.after(nav)}
+function label(){document.querySelectorAll('.stack table').forEach(t=>{const h=[...t.rows[0].cells].map(c=>c.textContent);[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=h[i]))})}
+const recent=()=>{try{return JSON.parse(localStorage.warroom||'[]')}catch{return[]}};
+function remember(x){if(x)try{localStorage.warroom=JSON.stringify([x,...recent().filter(y=>y!=x)].slice(0,6))}catch{}}
+async function run(q){if(busy)return;busy=true;const id=++seq;$('.go').disabled=true;out.innerHTML='<section class="card empty"><h2>正在抓最新資料並分析</h2><p class="lead">通常 10 到 20 秒。當天第一次使用會久一點。</p></section>';
+ try{const d=await api(`/api/${mode==1?'analyze':'compare'}?q=${encodeURIComponent(q)}`);if(id!=seq)return;
+  if(d.choices)out.innerHTML=`<section class="card"><h2>${d.choices.length?`「${esc(d.q)}」有好幾檔，你要找哪一檔？`:`找不到「${esc(d.q)}」`}</h2>${d.choices.length?`<div class="choices">${d.choices.map(c=>`<button data-pick="${esc(c.code)}" data-from="${esc(d.q)}">${esc(c.name)} ${esc(c.code)}・${esc(c.industry)}</button>`).join('')}</div>`:'<p>請確認名稱或代號。ETF 和興櫃股票目前不支援。</p>'}</section>`;
+  else{const md=mode;remember(md==1?d.name:null);redraw=()=>{out.innerHTML=md==1?render(d):renderCmp(d);finish()};redraw()}
+ }catch(e){out.innerHTML=e.html||`<section class="card"><h2>這次沒有完成</h2><p>${esc(e.message)}</p></section>`}finally{busy=false;$('.go').disabled=false}}
+const vals=()=>[...document.querySelectorAll('#f input')].map(i=>i.value.replaceAll(',','').trim());
+$('#f').addEventListener('submit',e=>{e.preventDefault();const v=vals().filter(Boolean);if(v.length)run(v.join(','))});
+$('#m1').onclick=()=>{if(busy)return;mode=1;form();start()};$('#m3').onclick=()=>{if(busy)return;mode=3;form();start()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const{go,pick,from}=b.dataset,t=b.dataset.try;
+ if(go){mode=1;form([go]);scrollTo(0,0);run(go)}else if(t){form(t.split(','));run(t)}else if(pick){const v=mode==1?[pick]:vals().map(x=>x==from?pick:x);form(v);run(v.filter(Boolean).join(','))}});
+const tip=$('#tip');for(const ev of['pointermove','pointerdown'])document.addEventListener(ev,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const r=tip.getBoundingClientRect();tip.style.left=Math.min(e.clientX+14,innerWidth-r.width-8)+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'});
+document.addEventListener('scroll',()=>tip.style.display='none',{passive:true});
+let was=phone();addEventListener('resize',()=>{if(was!==phone()){was=phone();redraw&&redraw()}});
+setInterval(()=>fetch('/api/ping').catch(()=>{}),60000);form();start();
+</script>
+</body>
+</html>
