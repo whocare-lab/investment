@@ -1,0 +1,38 @@
+name: 發布電腦版
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      TZ: Asia/Taipei
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests==2.34.2 numpy pyinstaller==6.22.3
+      - run: python tests/test_engine.py
+      - run: python web/public_app.py public
+      - run: pyinstaller --onefile --noconsole --noconfirm --log-level ERROR --name stock-war-room --paths public --add-data "$PWD/public/index.html;." --add-data "$PWD/public/calibration.json;." --add-data "$PWD/public/calendar.json;." public/server.py
+      - name: 確認打包好的程式能啟動
+        run: |
+          PORT=8199 ./dist/stock-war-room.exe &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8199/api/method > /dev/null && ok=1 && break; sleep 1; done
+          test "$ok" = 1
+          curl -sf http://127.0.0.1:8199/ | grep -q "羊眉吐氣"
+          taskkill //F //IM stock-war-room.exe
+      - name: 建立下載頁
+        run: |
+          tag="v$(python -c "import datetime as d; print((d.datetime.now(d.timezone.utc)+d.timedelta(hours=8)).strftime('%Y.%m.%d'))").$GITHUB_RUN_NUMBER"
+          sum=$(sha256sum dist/stock-war-room.exe | cut -d' ' -f1)
+          { cat web/release_notes.md; echo; echo "SHA-256：\`$sum\`"; echo; echo "打包紀錄：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > notes.md
+          gh release create "$tag" dist/stock-war-room.exe --target "$GITHUB_SHA" --title "電腦版 $tag" --notes-file notes.md
