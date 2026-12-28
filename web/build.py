@@ -52,10 +52,22 @@ def pages(out, build):
     (out / ".nojekyll").write_text("")
 
 
+def patient(fn, enough, wait=(30, 60, 120)):
+    """官方網站偶爾逾時或少給資料。等一下再試，最多四次；最後仍不完整就交給後面的檢查擋下。"""
+    for w in (*wait, None):
+        try: v = fn(); err = None
+        except data.DataError as e: v, err = None, e
+        if err is None and enough(v): return v
+        if w is None: break
+        print("資料不完整，", w, "秒後重試", flush=True); time.sleep(w)
+    if err: raise err
+    return v
+
+
 def main():
     out = Path(sys.argv[1]); only = sys.argv[2].split(",") if len(sys.argv) > 2 else None; t0 = time.time()
-    (out / "prices").mkdir(parents=True, exist_ok=True); m = data.market(); rev = data.revenue_yoy(); bad = data.restricted()
-    seasons = [k for k, v in Counter((x["year"], x["season"]) for x in m.values() if x.get("season")).items() if v > 50]; cf = {f"{y}_{s}": data.cashflows(y, s) for y, s in seasons}
+    (out / "prices").mkdir(parents=True, exist_ok=True); m = patient(data.market, len); rev = patient(data.revenue_yoy, lambda v: len(v) >= 1500); bad = data.restricted()
+    seasons = [k for k, v in Counter((x["year"], x["season"]) for x in m.values() if x.get("season")).items() if v > 50]; cf = {f"{y}_{s}": patient(lambda y=y, s=s: data.cashflows(y, s), lambda v: len(v) > 1000) for y, s in seasons}
     print("全市場", len(m), "營收", len(rev), "現金流", {k: len(v) for k, v in cf.items()}, "處置", None if bad is None else len(bad), round(time.time() - t0), "秒", flush=True)
     want = [x for x in m.values() if (x.get("price") and (only is None or x["code"] in only))]; quick, dates = {}, Counter()
 
