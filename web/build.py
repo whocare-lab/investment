@@ -9,6 +9,19 @@ HERE = Path(__file__).resolve().parent; APP = HERE.parent / "app"
 sys.path.insert(0, str(APP)); sys.stdout.reconfigure(encoding="utf-8")
 import data, engine
 
+_prices = data.prices
+
+
+def closed(code, mk):
+    """盤中價格還會變，台灣時間下午兩點前不採用當天資料。圖表與評分都經過這裡，才會一致。"""
+    px = _prices(code, mk); now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    if px and now.hour < 14 and px[-1][0] >= now.date().isoformat(): px = px[:-1]
+    if not px: raise data.DataError("查不到股價資料。")
+    return px
+
+
+data.prices = closed
+
 # 公開網站採用中性說法。每一項都必須剛好出現一次，app/ 改過文字時會在這裡報錯提醒。
 ENGINE_TEXT = [("現在不適合短期買進", "短期條件偏弱"), ("沒有明顯優勢，先觀望", "短期條件普通"), ("短期條件偏好，可以列入考慮", "短期條件較好"),
     ("都不建議買，{a['name']}只是分數最高", "短期條件都偏弱，{a['name']}分數最高"), ("都還不到買點，相對較好：{who}", "條件都普通，相對較好：{who}"), ("較值得考慮：{who}", "短期條件較好：{who}"),
