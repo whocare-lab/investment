@@ -83,6 +83,60 @@ class T(unittest.TestCase):
         self.assertEqual(g(x)["tone"], "good"); self.assertEqual(g(dict(x, op=-.1, other=.3))["tone"], "bad"); self.assertEqual(g(dict(x, op=.1, other=.1))["title"], "獲利有不少來自業外")
         self.assertIn("變薄", g(dict(x, op=.1), x)["title"]); self.assertIn("借錢", g(dict(x, lev=4))["kind"]); self.assertIsNone(g(None))
 
+    def test_institutions_surge(self):
+        old = data.finmind; row = lambda d, n, b, s: dict(date=d, name=n, buy=b * 1000, sell=s * 1000)
+        # 10 個基準交易日（外資每日進出 ±100 張，投信 ±20 張，自營商 0 張）+ 第 11 日外資爆買 +250、投信爆賣 -50、自營商 +10
+        recs = []
+        for i in range(10):
+            d = f"2026-11-{i+1:02d}"
+            recs.append(row(d, "Foreign_Investor", 100 if i % 2 == 0 else 0, 0 if i % 2 == 0 else 100))
+            recs.append(row(d, "Investment_Trust", 20 if i % 2 == 0 else 0, 0 if i % 2 == 0 else 20))
+            recs.append(row(d, "Dealer_self", 0, 0))
+        recs += [row("2026-11-11", "Foreign_Investor", 250, 0), row("2026-11-11", "Investment_Trust", 0, 50), row("2026-11-11", "Dealer_self", 10, 0)]
+        data.finmind = lambda *a: recs
+        try: r = engine.institutions("1")
+        finally: data.finmind = old
+        by = {x["key"]: x for x in r["rows"]}
+        self.assertEqual((by["foreign"]["avg10"], by["foreign"]["ratio"], by["foreign"]["surge"]), (100.0, 2.5, "buy"))
+        self.assertEqual((by["trust"]["avg10"], by["trust"]["ratio"], by["trust"]["surge"]), (20.0, 2.5, "sell"))
+        self.assertEqual((by["dealer"]["avg10"], by["dealer"]["ratio"], by["dealer"]["surge"]), (0.0, None, None))
+        # 合計基準前 10 日每日為 +120 或 -120 -> 絕對值均量 120；最新一日合計 +210 -> 1.75x 買超
+        self.assertAlmostEqual(r["total_avg10"], 120.0); self.assertAlmostEqual(r["total_ratio"], 1.75); self.assertEqual(r["total_surge"], "buy")
+
+    def test_rank_10day_surge(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web")); import rank
+        days = [f"2026-11-{i+1:02d}" for i in range(11)]
+        flow = {d: {"L": {"1": [100000 if i % 2 == 0 else -100000, 20000, 0]}} for i, d in enumerate(days[:-1])}
+        flow[days[-1]] = {"L": {"1": [250000, -50000, 10000]}}
+        m = {"1": dict(name="a", market="上市", price=10, eps=1)}
+        r = rank.table(flow, m, {}, lambda c: dict(c=[9, 10], v=[1000] * 11))
+        self.assertEqual(r["ten"], {"L": True, "O": False}); self.assertEqual(r["five"], {"L": True, "O": False})
+        # 外資 +2.5x、投信 -2.5x、自營商前 10 日為 0 -> None、合計前 10 日均為 (120k*5 + 80k*5)/10 = 100k，最新合計 210k -> +2.1x
+        self.assertEqual(r["rows"][0]["ir"], [2.5, -2.5, None, 2.1])
+
+    def test_event_study(self):
+        # 建立連續約 3.5 年的工作日序列，每年 6 月中模擬除息（close 調降 5%，adj 平滑上升）
+        px, d, adj, factor = [], dt.date(2023, 1, 2), 100.0, 0.85
+        ex_targets = {"2023-06-15", "2024-06-17", "2025-06-16", "2026-06-15"}
+        while d <= dt.date(2026, 10, 30):
+            if d.weekday() < 5:
+                iso = d.isoformat()
+                if iso in ex_targets: factor *= 1.05
+                adj *= 1.001
+                px.append([iso, round(adj / factor, 4), round(adj, 4), 1000000])
+            d += dt.timedelta(days=1)
+        ev = engine.event_study(px)
+        self.assertIsNotNone(ev)
+        by = {r["key"]: r for r in ev["rows"]}
+        self.assertEqual(by["exdiv"]["count"], 4)
+        self.assertEqual(by["exdiv"]["dates"], sorted(ex_targets))
+        self.assertGreaterEqual(by["report"]["count"], 12)
+        self.assertGreaterEqual(by["revenue"]["count"], 40)
+        # 每天 +0.1% 固定複利 -> T+5 約 +0.501%，勝率 100%
+        self.assertAlmostEqual(by["exdiv"]["post5"]["mean"], 1.001 ** 5 - 1, places=4)
+        self.assertEqual(by["exdiv"]["post5"]["win"], 1.0)
+        self.assertIsNone(engine.event_study(px[:20]))
+
     @unittest.skipUnless(HIST, "需要回測資料")
     def test_live_formula_equals_backtest(self):
         panel = json.loads((HIST / "panel.json").read_text()); cache = {}; checked = 0
