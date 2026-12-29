@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
 main{max-width:1120px;margin:0 auto;padding:20px 20px 60px}h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.4}h3{font-size:16px}
 header{background:linear-gradient(#fffbee,#fdf3d3);border-bottom:1px solid var(--line)}header>div{max-width:1120px;margin:auto;padding:16px 20px}
-header h1{font-size:24px;line-height:1.3;margin-bottom:10px}header h1 span{font-size:16px;font-weight:500;color:var(--ink2);white-space:nowrap}.notice{background:#c62828;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:15px;line-height:1.5}.notice b{display:block;font-size:17px}form{display:flex;gap:8px;flex-wrap:wrap}
+header h1{font-size:24px;line-height:1.3;margin-bottom:10px}header h1 span{font-size:16px;font-weight:500;color:var(--ink2);white-space:nowrap}.notice{background:#c62828;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:15px;line-height:1.5}.notice b{display:block;font-size:17px}form{display:flex;gap:8px;flex-wrap:wrap}form[hidden]{display:none}
 input{flex:1 1 150px;min-width:0;font:inherit;font-size:17px;padding:10px 14px;border:1px solid #a08f66;border-radius:8px;background:var(--card);color:var(--ink)}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
 button.go{background:#1b64be;border-color:#1b64be;color:#fff;font-weight:700;padding:10px 24px}button:disabled{opacity:.55;cursor:wait}
@@ -32,11 +32,12 @@ svg{display:block;width:100%;height:auto;margin-top:8px}svg text{fill:var(--ink2
 .tile{border-radius:10px;padding:12px;background:var(--soft);border-top:5px solid var(--mute)}.tile.good{background:var(--goodbg);border-color:var(--good)}.tile.warn{background:var(--warnbg);border-color:var(--warn)}.tile.bad{background:var(--badbg);border-color:var(--bad)}.tile span{display:block;font-size:14px;color:var(--ink2)}.tile b{display:block;font-size:19px;line-height:1.4}
 .tiles.two{grid-template-columns:1fr 1fr}.tile.up{border-color:var(--s1)}.flow h3{font-size:18px}.flow .tiles{margin-bottom:12px}.flow .vol text{font-size:18px}.buy{color:var(--buy);font-weight:700}.sell{color:var(--sell);font-weight:700}.inst .sum td{border-top:2px solid var(--ink2);font-weight:700}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:12px;margin-top:10px;text-align:center}.trio b{display:block}.trio svg .gs{font-size:56px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}.rk td:first-child button{text-align:left}.rk small{color:var(--ink2);font-size:13px;display:block;font-weight:400}.rk td{vertical-align:top}
 footer{color:var(--ink2);font-size:13px;margin-top:24px}.empty{padding:44px 22px}
 .jump{display:none}
 @media(max-width:760px){body{font-size:17px}.sub,.key,.item details,summary,td.how{font-size:15px}.chip{font-size:14px}footer{font-size:14px}header>div{padding:12px 14px}main{padding:0 12px calc(40px + env(safe-area-inset-bottom))}
-.modes button{flex:1}button{min-height:46px}.link{min-height:0;text-align:left}input{flex-basis:100%;font-size:18px;min-height:50px}button.go{flex:1;min-height:52px;font-size:18px}summary{padding:10px 0}
-.inst th,.inst td{padding:10px 3px;font-size:14px;white-space:nowrap}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr);gap:20px}.verdict h2{font-size:26px;line-height:1.35}.lead{font-size:18px}.card{padding:18px 16px;margin-top:12px}.grid{gap:12px;margin-top:12px}.dots{max-width:none}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{min-height:46px}.link{min-height:0;text-align:left}input{flex-basis:100%;font-size:18px;min-height:50px}button.go{flex:1;min-height:52px;font-size:18px}summary{padding:10px 0}
+.tabs button{padding:6px 12px}.rk th,.rk td{padding:10px 3px;font-size:15px}.rk td:first-child{white-space:normal}.inst th,.inst td{padding:10px 3px;font-size:14px;white-space:nowrap}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr);gap:20px}.verdict h2{font-size:26px;line-height:1.35}.lead{font-size:18px}.card{padding:18px 16px;margin-top:12px}.grid{gap:12px;margin-top:12px}.dots{max-width:none}
 .jump{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--page);margin:0 -12px;padding:10px 12px;scrollbar-width:none}.jump button{flex:none;padding:6px 14px;min-height:44px}section{scroll-margin-top:68px}
 .stack table,.stack tbody{display:block}.stack tr:first-child{display:none}.stack tr{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}.stack tr.me{background:var(--soft)}.stack tr.me td{background:none}
 .stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0;white-space:normal;font-size:16px}.stack td::before{content:attr(data-l);color:var(--ink2);font-weight:400;flex:none}.stack td:first-child{font-size:18px;font-weight:700}.stack td:first-child::before{content:none}
@@ -58,7 +59,7 @@ svg.wait :is(.ln,.val,.area,.end){opacity:0}svg.in .ln{animation:draw 1.5s ease-
 <header><div>
 <p class="notice" role="note"><b>⚠ 僅供研究，不是投資建議</b>石頭哥、玫瑰姊小資族自用的分析工具，不推薦任何股票。投資有賺有賠，請自行判斷。</p>
 <h1>2027《羊眉吐氣》<span>股票戰情室</span></h1>
-<div class="modes"><button type="button" id="m1" aria-pressed="true">分析一檔</button><button type="button" id="m3" aria-pressed="false">比較三檔</button></div>
+<div class="modes"><button type="button" id="m1" aria-pressed="true">分析一檔</button><button type="button" id="m3" aria-pressed="false">比較三檔</button><button type="button" id="mr" aria-pressed="false">📊 法人排行</button><button type="button" id="ms" aria-pressed="false">🔎 條件篩選</button></div>
 <form id="f"></form>
 </div></header>
 <main id="out" aria-live="polite"></main>
@@ -189,13 +190,32 @@ function renderCmp(d){return`<section class="card"><h2 style="font-size:28px">${
  <section class="card"><h2>逐項比較</h2><p class="sub">綠底是該項最好的一檔。產業不同時，毛利率、負債、本益比本來就有差異，看參考就好。</p><div class="scroll stack"><table><tr><th>項目</th>${d.stocks.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th style="text-align:left">怎麼看</th></tr>${d.table.map(t=>`<tr><td>${esc(t.name)}</td>${t.values.map((v,i)=>`<td class="${i===t.win?'win':''}">${i===t.win?'★ ':''}${fmt(t.fmt,v)}</td>`).join('')}<td class="how">${esc(t.how)}</td></tr>`).join('')}</table></div></section>
  <footer>這是用固定規則算出的研究工具，不是投資顧問，也不了解你的財務狀況。短期股價沒有人能準確預測，買賣前請自行判斷。</footer>`}
 
-function form(vals=[]){$('#f').innerHTML=(mode==1?['輸入股票名稱或代號']:['第一檔，例如 台積電','第二檔，例如 瑞昱','第三檔（可不填）']).map((t,i)=>`<input aria-label="${t}" placeholder="${t}" maxlength="20" autocomplete="off" value="${esc(vals[i])}">`).join('')+`<button class="go">${mode==1?'分析':'比較'}</button>`;$('#m1').setAttribute('aria-pressed',mode==1);$('#m3').setAttribute('aria-pressed',mode==3)}
+function form(vals=[]){$('#f').innerHTML=(mode==1?['輸入股票名稱或代號']:['第一檔，例如 台積電','第二檔，例如 瑞昱','第三檔（可不填）']).map((t,i)=>`<input aria-label="${t}" placeholder="${t}" maxlength="20" autocomplete="off" value="${esc(vals[i])}">`).join('')+`<button class="go">${mode==1?'分析':'比較'}</button>`;$('#m1').setAttribute('aria-pressed',mode==1);$('#m3').setAttribute('aria-pressed',mode==3);$('#mr').setAttribute('aria-pressed',mode=='r');$('#ms').setAttribute('aria-pressed',mode=='s');$('#f').hidden=mode=='r'||mode=='s'}
 const demoData=()=>api('/api/analyze?q=2330');
 let demo=null;
 const intro=()=>`<section class="card ${mode==1?'demo':'empty'}"><h2>${mode==1?'範例：先看台積電，再換成你的股票':'輸入兩到三檔股票，並排比較各項條件'}</h2><p class="lead">${mode==1?'在上面輸入你想看的股票，按「分析」，下面就會換成它。':''}上市、上櫃公司都可以。ETF 和興櫃股票目前不支援。</p><div class="choices">${(mode==1?['台積電','瑞昱','帆宣']:['台積電,瑞昱,帆宣']).map(x=>`<button data-try="${x}">${x.replaceAll(',','、')}</button>`).join('')}</div>${mode==1&&recent().length?`<h3 style="margin-top:22px">最近查過</h3><div class="choices">${recent().map(x=>`<button data-try="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}</section>`;
 // 還沒輸入時先放台積電範例。不列同產業其他股票，避免一開頁就像在推薦
 async function start(){const id=++seq,here=()=>id==seq&&mode==1;redraw=null;const wait=(t,l)=>out.innerHTML=intro()+(mode==1?`<section class="card empty"><h2>${t}</h2>${l}</section>`:'');wait('正在載入台積電範例',LOADER);if(mode!=1)return;
  try{const d={...await(demo||=demoData()),alt:null};if(!here())return;redraw=()=>{out.innerHTML=intro()+render(d);finish()};redraw()}catch{demo=null;if(here())wait('範例暫時讀不到','<p class="lead">可以直接在上面輸入股票。</p>')}}
+// 法人排行與條件篩選：每天更新時先算好，直接讀網站上的 rank.json
+const RANK='https://whocare-lab.github.io/investment/rank.json';let rankP=null;const rk={who:0,five:0,sell:0,on:[1,1,1,1,1]};
+const rankData=()=>rankP||=fetch(RANK,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{rankP=null;throw Error('排行資料暫時讀不到，請稍後再試。')});
+const tabs=(k,a)=>`<div class="tabs">${a.map((t,i)=>`<button type="button" data-rk="${k}" data-i="${i}" aria-pressed="${k=='on'?!!rk.on[i]:+rk[k]==i}">${t}</button>`).join('')}</div>`;
+const who=x=>`<button type="button" class="link" data-go="${esc(x.c)}">${esc(x.n)}</button><small>${esc(x.c)}・${x.m}</small>`,sc=x=>no(x.s)?'—':`${LT[x.l]} ${n(x.s)}`;
+const rkNote=`<footer>短期分數只看營收與股價的基本條件，完整的財報警訊要點進去看。這是用固定規則排出來的清單，不是推薦名單，買賣前請自行判斷。</footer>`;
+function rankHtml(d){const f=x=>{const v=rk.five?x.five:x.one;return v&&(rk.who?v[rk.who-1]:v[0]+v[1]+v[2])},sg=rk.sell?-1:1,W=['三大法人合計','外資','投信'];
+ const r=d.rows.map(x=>({...x,v:f(x)})).filter(x=>x.v*sg>0).map(x=>({...x,a:x.v*1000*x.p})).sort((a,b)=>sg*(b.a-a.a)).slice(0,20),miss=rk.five?!d.five.O:!d.otc,none=rk.five&&!d.five.L;
+ return`<section class="card"><h2>${W[rk.who]}${rk.sell?'賣超':'買超'}前 20 名</h2><p class="sub">${rk.five?`${md(d.days[0])} 到 ${md(d.date)} 合計`:`${md(d.date)} 當日`}，依估計金額排序。</p>${tabs('sell',['買超','賣超'])}${tabs('who',['合計','外資','投信'])}${tabs('five',['最近一日','近 5 日'])}
+ ${none?'<p class="lead" style="margin-top:14px">近 5 日資料還沒收齊，請先看最近一日。</p>':`${miss?'<p class="flag">上櫃資料暫時缺漏，目前只列上市公司。</p>':''}<table class="rk"><tr><th>股票</th><th>張數</th><th>約多少錢</th><th>短期分數</th></tr>${r.map(x=>`<tr><td>${who(x)}</td><td class="${x.v>0?'buy':'sell'}">${lot(x.v)}</td><td>${yi(Math.abs(x.a))}<small>${chg(x.g)}</small></td><td>${sc(x)}</td></tr>`).join('')}</table>`}
+ <p class="sub" style="margin-top:12px">金額是張數乘上 ${md(d.price_date)} 收盤價的估計值；金額下方是當天漲跌。點股票名稱看完整分析。法人買超不代表股價會漲，外資和投信買賣超在回測中的預測力不穩定。</p></section>${rkNote}`}
+const COND=[['短期綠燈',x=>x.l=='green'],['營收比去年成長',x=>x.y>0],['今年有賺錢',x=>x.e>0],['法人近 5 日買超',x=>x.five&&x.five[0]+x.five[1]+x.five[2]>0],['成交量大於 10 日平均',x=>x.vr>1]];
+function screenHtml(d){const r=d.rows.filter(x=>!no(x.s)&&COND.every((c,i)=>!rk.on[i]||c[1](x))).sort((a,b)=>b.s-a.s),g=d.rows.filter(x=>x.l=='green'),w=g.length?g.reduce((a,x)=>a+x.w,0)/g.length:null,inst=rk.on[3];
+ return`<section class="card"><h2>符合條件的有 ${n(r.length)} 檔</h2><p class="sub">點條件可以開或關，藍色代表要符合。資料到 ${md(d.price_date)}${d.date!=d.price_date?`，法人到 ${md(d.date)}`:''}。</p>${tabs('on',COND.map(c=>c[0]))}
+ <p class="flag" style="background:var(--warnbg)"><b>優勢很小：</b>過去亮綠燈的股票，持有一個月約 ${p(w,0)} 賺錢，隨便挑一檔是 ${p(d.base,0)}。這些條件合在一起還沒有回測過。請當成縮小範圍的起點，再點進去看財報和價格貴不貴。</p>
+ ${inst&&!d.five.O?`<p class="flag">${d.five.L?'上櫃公司的法人資料暫時缺漏，開著「法人近 5 日買超」時只會列出上市公司。':'法人近 5 日資料還沒收齊，請先關掉這個條件。'}</p>`:''}
+ ${r.length?`<table class="rk"><tr><th>股票</th><th>短期分數</th><th>營收年增</th><th>量／10日均</th></tr>${r.slice(0,30).map(x=>`<tr><td>${who(x)}</td><td>${sc(x)}</td><td>${sp(x.y,0)}</td><td>${no(x.vr)?'—':n(x.vr,1)+' 倍'}<small>${chg(x.g)}</small></td></tr>`).join('')}</table>${r.length>30?'<p class="sub" style="margin-top:10px">只列分數最高的 30 檔。</p>':''}`:'<p class="lead" style="margin-top:14px">今天沒有股票符合，可以關掉一兩個條件再看。</p>'}</section>${rkNote}`}
+async function board(){const id=++seq,m=mode;redraw=null;out.innerHTML=`<section class="card empty"><h2>正在讀取排行</h2>${LOADER}</section>`;
+ try{const d=await rankData();if(id!=seq)return;redraw=()=>{out.innerHTML=m=='r'?rankHtml(d):screenHtml(d)};redraw()}catch(e){if(id==seq)out.innerHTML=`<section class="card"><h2>這次沒有完成</h2><p>${esc(e.message)}</p></section>`}}
 async function api(u){let r;try{r=await fetch(u)}catch{throw Error('程式已經停止，請重新開啟戰情室。')}const j=await r.json();if(j.error)throw Error(j.error);return j}
 const JUMPS=[['有利','好壞'],['支持','好壞'],['分數怎麼來','分數'],['近一年','股價'],['每一季','EPS'],['淡季','淡旺季'],['產業競爭力','競爭力'],['獲利結構','獲利結構'],['資產負債表・近看','家底'],['現在價格','貴不貴'],['和同業','同業']];
 function finish(){loadCal();label();fx();const m=$('#method details');if(m)m.addEventListener('toggle',async()=>{try{$('#mbody').innerHTML=methodHtml(await api('/api/method'))}catch(e){$('#mbody').textContent=e.message}},{once:true});
@@ -211,8 +231,9 @@ async function run(q){if(busy)return;busy=true;const id=++seq;$('.go').disabled=
  }catch(e){out.innerHTML=e.html||`<section class="card"><h2>這次沒有完成</h2><p>${esc(e.message)}</p></section>`}finally{busy=false;$('.go').disabled=false}}
 const vals=()=>[...document.querySelectorAll('#f input')].map(i=>i.value.replaceAll(',','').trim());
 $('#f').addEventListener('submit',e=>{e.preventDefault();const v=vals().filter(Boolean);if(v.length)run(v.join(','))});
-$('#m1').onclick=()=>{if(busy)return;mode=1;form();start()};$('#m3').onclick=()=>{if(busy)return;mode=3;form();start()};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const{go,pick,from}=b.dataset,t=b.dataset.try;
+$('#m1').onclick=()=>{if(busy)return;mode=1;form();start()};$('#m3').onclick=()=>{if(busy)return;mode=3;form();start()};for(const[b,m]of[['#mr','r'],['#ms','s']])$(b).onclick=()=>{if(busy)return;mode=m;form();board()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const{go,pick,from}=b.dataset,t=b.dataset.try,k=b.dataset.rk;
+ if(k){const i=+b.dataset.i;if(k=='on')rk.on[i]=!rk.on[i];else rk[k]=i;redraw();$(`[data-rk=${k}][data-i="${i}"]`)?.focus({preventScroll:true});return}
  if(go){mode=1;form([go]);run(go)}else if(t){form(t.split(','));run(t)}else if(pick){const v=mode==1?[pick]:vals().map(x=>x==from?pick:x);form(v);run(v.filter(Boolean).join(','))}});
 const tip=$('#tip');for(const ev of['pointermove','pointerdown'])document.addEventListener(ev,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const r=tip.getBoundingClientRect();tip.style.left=Math.min(e.clientX+14,innerWidth-r.width-8)+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'});
 document.addEventListener('scroll',()=>tip.style.display='none',{passive:true});

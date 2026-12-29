@@ -12,6 +12,20 @@ S = lambda n, o, f=None: dict(ttm=dict(ni=n, ocf=o, fcf=f, eps=1))
 
 
 class T(unittest.TestCase):
+    def test_rank(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web")); import rank
+        rows = [[str(1000 + i), "x", "1,000", "2,000", "-500", "2,500"] for i in range(400)]
+        self.assertEqual(rank.parse(rows, (2,), 3, 4, 5)["1000"], [1000, 2000, -500])
+        with self.assertRaises(ValueError): rank.parse(rows, (2,), 3, 3, 5)
+        days = [f"2026-12-0{i}" for i in range(1, 7)]; seen = []
+        def down(d): seen.append(d); raise ValueError("x")
+        flow = rank.collect({days[0]: {"L": {"1": [9, 9, 9]}}}, days, (("L", lambda d: None if d == days[-1] else {"1": [1000, 2000, -500], "2": [0, 0, 0]}), ("O", down)), 0)
+        self.assertEqual((flow[days[0]]["L"], seen), ({"1": [9, 9, 9]}, days[:-3:-1]))
+        m = {"1": dict(name="a", market="上市", price=5, eps=1), "2": dict(name="b", market="上櫃", price=5)}
+        r = rank.table(flow, m, {}, lambda c: dict(c=[4, 5], v=[1000] * 10 + [2000]))
+        self.assertEqual((r["date"], r["otc"], r["five"], r["days"]), (days[4], False, {"L": True, "O": False}, days[:5])); a, b = r["rows"]
+        self.assertEqual((a["one"], a["five"], a["vr"], a["g"], b["one"]), ([1, 2, 0], [4, 8, -2], 2.0, .25, None))
+
     def test_volume_excludes_today(self):
         px = [(f"d{i}", 10, 10, 1000 * v) for i, v in enumerate([100, 100, 100, 200, 200, 200, 200, 200, 200, 200, 300])]; v = engine.volume_section(px)
         self.assertEqual((v["last"], v["avg7"], v["avg10"], v["r7"]), (300, 200, 170, 1.5)); self.assertIsNone(engine.volume_section(px[:10]))

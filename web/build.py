@@ -6,8 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; APP = HERE.parent / "app"
-sys.path.insert(0, str(APP)); sys.stdout.reconfigure(encoding="utf-8")
-import data, engine
+sys.path.insert(0, str(HERE)); sys.path.insert(0, str(APP)); sys.stdout.reconfigure(encoding="utf-8")
+import data, engine, rank
 from neutral import COMMON_TEXT, ENGINE_TEXT, swap
 
 _prices = data.prices
@@ -86,7 +86,7 @@ def main():
     for q in quick.values(): q["verdict"]["title"] = neutral(q["verdict"]["title"])
     build = dt.datetime.now().strftime("%Y%m%d%H%M")
     (out / "market.json").write_text(json.dumps(engine.clean(dict(market=m, rev=rev, cf=cf, restricted=bad, quick=quick, price_date=dates.most_common(1)[0][0], build=build)), ensure_ascii=False, separators=(",", ":")), "utf-8")
-    pages(out, build); demo(out); print("完成", round(sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e6, 1), "MB", round(time.time() - t0), "秒")
+    rank.build(out, m, quick, dates.most_common(1)[0][0], engine.CAL["base_win"]); pages(out, build); demo(out); print("完成", round(sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e6, 1), "MB", round(time.time() - t0), "秒")
 
 
 if __name__ == "__main__": main()
