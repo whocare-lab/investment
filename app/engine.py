@@ -124,7 +124,7 @@ def statements(code, fin):
     b = bal[-1]; old = next((x for x in bal if x["date"][5:] == b["date"][5:] and int(x["date"][:4]) == int(b["date"][:4]) - 1), None)
     ttm = dict(eps=last4(eps_s), ni=last4(ni_s), ocf=last4(ocf_s), parent=last4(par_s), fcf=last4({x["date"]: x["fcf"] for x in quarters}))
     ttm["roe"] = div(ttm["parent"], b["parent"])
-    return dict(quarters=quarters, balance=bal, monthly=monthly, ttm=ttm, b=b, old=old, years=years, eps_s=eps_s, struct=struct)
+    return dict(quarters=quarters, balance=bal, monthly=monthly, ttm=ttm, b=b, old=old, years=years, eps_s=eps_s, par_s=par_s, struct=struct)
 
 
 def card(name, value, tone, plain, how): return dict(name=name, value=value, tone=tone, plain=plain, how=how)
@@ -289,6 +289,24 @@ def valuation(code, row, peers):
     return out
 
 
+def peg_section(row, par):
+    """本益成長比 = 本益比 ÷ 獲利成長率（%）。成長率看歸屬母公司淨利，不看 EPS，股票分割或配股才不會變成假衰退。
+    近一年和近三年平均取較慢的，避免單一年暴衝讓數字假便宜。par：{季底日: 單季淨利}。"""
+    ds = sorted(par); t = lambda back: last4({d: par[d] for d in (ds[:-back] if back else ds)[-4:]}); now, y1, y3 = t(0), t(4), t(12)
+    pe = row.get("pe"); g1 = now / y1 - 1 if ok(now, y1) and y1 > 0 else None; g3 = (now / y3) ** (1 / 3) - 1 if ok(now, y3) and y3 > 0 and now > 0 else None
+    r = dict(value=None, pe=pe, g1=g1, g3=g3, growth=None, tone="info", label="不適用", trust=False)
+    if not pe or pe <= 0 or not now or now <= 0: return dict(r, plain="公司近四季沒有賺錢，算不出 PEG。請改看現金和負債。")
+    if g1 is None: return dict(r, plain="一年前虧損或財報不足，算不出成長率，PEG 不適用。")
+    g = min(x for x in (g1, g3) if x is not None); r["growth"] = g; which = "近三年平均每年" if g3 is not None and g3 < g1 else "近一年"
+    if g <= 0: return dict(r, tone="warn", label="沒有成長", plain=f"{which}獲利{'減少 ' + pc(-g) if round(-g * 100) else '幾乎沒有增加'}，PEG 不適用。本益比再低，也可能是因為獲利正在變差。")
+    v = pe / (g * 100); base = f"本益比 {pe:.1f} 倍 ÷ {which}獲利成長 {g*100:.1f}%。"; r["value"] = v
+    if row["ind"] in CYCLICAL: return dict(r, label="僅供參考", plain=base + "這個產業的獲利起伏大或特別看重資產，PEG 容易失真，請優先看股價淨值比。")
+    if g > .5: return dict(r, label="成長太快", plain=base + "成長超過 50% 很難一直維持，PEG 會低得不真實，不能當成便宜。")
+    if g < .03: return dict(r, tone="warn", label="成長很慢", plain=base + "成長太慢時 PEG 會變得非常大，看本益比和殖利率比較有用。")
+    tone, label, say = ("good", "偏便宜", "以過去的成長速度來看，股價不算貴。") if v < 1 else ("ok", "大致合理", "價格和成長速度大致相當。") if v <= 2 else ("warn", "偏貴", "股價已經反映較高的成長期待，成長一放慢就容易修正。")
+    return dict(r, tone=tone, label=label, trust=True, plain=base + say)
+
+
 def volume_section(px):
     """最近一個交易日的成交量，和「之前」7 日、10 日平均比（平均不含當天）。單位是張。"""
     v = [(p[0], (p[3] or 0) / 1000) for p in px]
@@ -437,7 +455,7 @@ def analyze(code, with_alt=True):
     return dict(code=code, name=row["name"], market=row["market"], industry=row["industry"], fin=fin, price=price, price_date=px[-1][0], change=px[-1][1] / px[-2][1] - 1,
         verdict=v, score=sc["score"], groups=[dict(key=k, name=GROUP_NAME[k], score=x) for k, x in sc["groups"].items()], features=sc["features"], odds=odds(sc["score"]), base_win=CAL["base_win"],
         flags=flags, restricted_checked=data.restricted() is not None, pro=pro, con=con, range=dict(lo=price * float(np.exp(-sd)), hi=price * float(np.exp(sd)), pct=sd), returns=rets,
-        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), valuation=val, inst=institutions(code), volume=volume_section(px),
+        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), valuation=val, peg=peg_section(row, s["par_s"]), inst=institutions(code), volume=volume_section(px),
         eps={str(y): eps.get(str(y), [None] * 4) for y in s["years"]}, ttm=s["ttm"], quarters=s["quarters"][-12:], bal_hist=s["balance"][-12:],
         chart=dict(dates=[p[0] for p in px[-250:]], close=[p[2] for p in px[-250:]], ma20=ma(20), ma60=ma(60)),
         peers=[{k: x.get(k) for k in keep} for x in tops], peers_worth=ptop, self={k: row.get(k) for k in keep}, rank=rank, peer_count=len(peers),
@@ -450,14 +468,14 @@ METRICS = [("score", "短期分數（0–100）", 1, "n0", "三項通過回測�
            ("eps", "近四季 EPS（元）", 1, "n2", "每一股賺多少錢。股價高低不同，不能單看它比貴便宜。"), ("roe", "股東權益報酬率 ROE", 1, "p", "股東每 100 元，一年幫你賺多少。"),
            ("nm", "淨利率", 1, "p", "賣 100 元真正賺進口袋多少。金融股不適用。"), ("cash", "獲利含金量", 1, "p", "本業收進的現金 ÷ 帳面獲利，超過 100% 較安心。金融股不適用。"),
            ("rev_yoy", "最新月營收年增率", 1, "p", "和去年同月比。"), ("bvps", "每股淨值（元）", 1, "n2", "公司清算時每股大約值多少。"), ("pb", "股價淨值比（倍）", -1, "n2", "股價是淨值的幾倍，越低越便宜。"),
-           ("pe", "本益比（倍）", -1, "n1", "用現在獲利幾年回本，越低越便宜。虧損時沒有數字。"), ("dy", "殖利率", 1, "y", "股息 ÷ 股價。"), ("debt", "負債比率", -1, "p", "越低越穩。金融股天生較高。")]
+           ("pe", "本益比（倍）", -1, "n1", "用現在獲利幾年回本，越低越便宜。虧損時沒有數字。"), ("peg", "本益成長比 PEG（倍）", -1, "n2", "本益比 ÷ 獲利成長率。小於 1 偏便宜，大於 2 偏貴；沒有成長或容易失真的不列。"), ("dy", "殖利率", 1, "y", "股息 ÷ 股價。"), ("debt", "負債比率", -1, "p", "越低越穩。金融股天生較高。")]
 
 
 def compare(codes):
     with ThreadPoolExecutor(3) as p: rs = list(p.map(lambda c: analyze(c, False), codes))
     fin = any(r["fin"] for r in rs); table = []; vals = []
     for r in rs: vals.append(dict(score=r["score"], m1=r["returns"]["m1"], y1=r["returns"]["y1"], y3=r["returns"]["y3"], eps=r["ttm"]["eps"], roe=r["ttm"]["roe"], nm=r["self"]["nm"], cash=r["cash"]["ratio"],
-        rev_yoy=r["self"]["rev_yoy"], bvps=r["self"]["bvps"], pb=r["self"]["pb"], pe=r["self"]["pe"], dy=r["self"]["dy"], debt=r["self"]["debt"]))
+        rev_yoy=r["self"]["rev_yoy"], bvps=r["self"]["bvps"], pb=r["self"]["pb"], pe=r["self"]["pe"], peg=r["peg"]["value"] if r["peg"]["trust"] else None, dy=r["self"]["dy"], debt=r["self"]["debt"]))
     for k, nm, sign, fmt, how in METRICS:
         v = [x[k] for x in vals]; have = [x for x in v if x is not None and not (k in ("pe", "pb") and x <= 0)]
         win = None if len(have) < 2 or (k == "debt" and fin) else next(i for i, x in enumerate(v) if x == (max(have) if sign > 0 else min(have)))

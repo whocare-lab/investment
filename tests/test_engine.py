@@ -12,6 +12,13 @@ S = lambda n, o, f=None: dict(ttm=dict(ni=n, ocf=o, fcf=f, eps=1))
 
 
 class T(unittest.TestCase):
+    def test_peg(self):
+        ds = [f"{y}-{m}" for y in range(2022, 2027) for m in ("03-31", "06-30", "09-30", "12-31")]
+        f = lambda a, pe=20, ind="24": engine.peg_section(dict(pe=pe, ind=ind), {d: a[i // 4] for i, d in enumerate(ds)})
+        r = f([9, 100, 120, 144, 172.8]); self.assertEqual((round(r["value"], 2), r["tone"], r["trust"]), (1.0, "ok", True))
+        self.assertAlmostEqual(f([9, 100, 100, 100, 133.1], 5)["growth"], .1); self.assertEqual(f([9, 100, 100, 100, 133.1], 5)["tone"], "good"); self.assertEqual(f([9, 100, 120, 144, 172.8], 50)["tone"], "warn")
+        self.assertEqual([f(*x)["label"] for x in (([9, 9, 9, 100, 90],), ([9, 9, 9, 9, -1], None), ([9, -5, -5, -5, 90],), ([9, 10, 20, 40, 80],), ([9, 100, 120, 144, 172.8], 20, "17"), ([9, 100, 100, 100, 101],))], ["沒有成長", "不適用", "不適用", "成長太快", "僅供參考", "成長很慢"])
+
     def test_rank(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web")); import rank
         rows = [[str(1000 + i), "x", "1,000", "2,000", "-500", "2,500"] for i in range(400)]
