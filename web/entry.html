@@ -2,16 +2,27 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>2027《羊眉吐氣》股票戰情室</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#090d14"><title>2027《羊眉吐氣》股票戰情室</title>
 <meta property="og:title" content="2027《羊眉吐氣》股票戰情室"><meta property="og:description" content="輸入台灣上市櫃股票，用白話看懂短期條件與財報。僅供研究，不是投資建議。">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#090d14;color:#f1f5f9;font:15px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;display:grid;place-items:center;padding:24px}
+.box{width:min(460px,100%);background:#111827;border:1px solid #223049;border-radius:14px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.row{display:flex;align-items:center;gap:12px}.sp{width:18px;height:18px;border-radius:50%;border:2px solid rgba(59,130,246,.35);border-top-color:#60a5fa;animation:r .8s linear infinite;flex:none}
+@keyframes r{to{transform:rotate(360deg)}}@keyframes s{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk{height:12px;border-radius:6px;margin-top:12px;background:linear-gradient(90deg,#172133 25%,#24334d 50%,#172133 75%);background-size:200% 100%;animation:s 1.4s infinite}
+a{color:#60a5fa}
+</style>
 </head>
-<body style="font:17px/1.6 system-ui,sans-serif;padding:24px">
-<p id="msg">讀取中…</p>
+<body>
+<div class="box" id="msg">
+  <div class="row"><div class="sp" aria-hidden="true"></div><div><b>2027《羊眉吐氣》股票戰情室</b><div style="color:#94a3b8;font-size:13px">正在載入最新戰情室介面…</div></div></div>
+  <div class="sk" style="width:82%"></div><div class="sk" style="width:64%"></div>
+</div>
 <script>
 // 入口檔：放在 todo168 專案的 money/index.html（主要網址）與 investment/index.html（舊網址）。內容每次都從 investment 專案載入，所以這個檔案不必再更新。
 window.WR_BASE='https://whocare-lab.github.io/investment/';
 fetch(window.WR_BASE+'index.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{document.open();document.write(t);document.close()})
-.catch(()=>{document.getElementById('msg').innerHTML='暫時讀不到，請稍後重新整理，或改開 <a href="'+window.WR_BASE+'">備用網址</a>。'});
+.catch(()=>{document.getElementById('msg').innerHTML='<b>暫時讀不到戰情室</b><p style="color:#94a3b8;margin:8px 0 0">請稍後重新整理，或改開 <a href="'+window.WR_BASE+'">備用網址</a>。</p>'});
 </script>
 </body>
 </html>

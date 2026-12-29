@@ -320,8 +320,18 @@ def volume_section(px):
 INST = {"Foreign_Investor": "foreign", "Foreign_Dealer_Self": "foreign", "Investment_Trust": "trust", "Dealer_self": "dealer", "Dealer_Hedging": "dealer"}
 
 
+def _inst_surge(series):
+    """以前 10 個交易日（不含最新一日）之每日買賣超絕對值平均為基準，計算最新一日倍數與異常方向。"""
+    if len(series) < 11: return None, None, None
+    avg10 = sum(abs(x) for x in series[-11:-1]) / 10
+    if avg10 <= 0: return 0.0, None, None
+    last = series[-1]; ratio = abs(last) / avg10
+    surge = "buy" if last > avg10 else "sell" if last < -avg10 else None
+    return avg10, ratio, surge
+
+
 def institutions(code):
-    """三大法人買賣超（張）：最近一日、近 5 日、近 10 日、近 20 日，以及合計連續買超或賣超幾天。"""
+    """三大法人買賣超（張）：最近一日、近 5 日、近 10 日、近 20 日，合計連續天數，以及前 10 日均量倍數。"""
     try: h = data.finmind("TaiwanStockInstitutionalInvestorsBuySell", code, (dt.date.today() - dt.timedelta(days=45)).isoformat(), 4 * data.HOUR)
     except DataError: return None
     d = {}
@@ -335,8 +345,82 @@ def institutions(code):
         if not sign(tot[-1]) or sign(t) != sign(tot[-1]): break
         run += 1
     cols = [n for n in (1, 5, 10, 20) if n == 1 or len(days) >= n]
-    rows = [dict(key=k, name=nm, values=[sum(d[x][k] for x in days[-n:]) for n in cols]) for k, nm in (("foreign", "外資"), ("trust", "投信"), ("dealer", "自營商"))]
-    return dict(date=days[-1], cols=cols, rows=rows, total=[sum(tot[-n:]) for n in cols], run=run * sign(tot[-1]))
+    rows = []
+    for k, nm in (("foreign", "外資"), ("trust", "投信"), ("dealer", "自營商")):
+        ser = [d[x][k] for x in days]; a10, rat, srg = _inst_surge(ser)
+        rows.append(dict(key=k, name=nm, values=[sum(ser[-n:]) for n in cols], avg10=a10, ratio=rat, surge=srg))
+    ta10, trat, tsrg = _inst_surge(tot)
+    return dict(date=days[-1], cols=cols, rows=rows, total=[sum(tot[-n:]) for n in cols], run=run * sign(tot[-1]),
+                total_avg10=ta10, total_ratio=trat, total_surge=tsrg)
+
+
+def event_study(px):
+    """歷史事件前後表現回測（使用現有約 4 年還原股價，零額外 API 請求）：
+    1. 除權息日（由 adjclose / close 比值階梯跳升自動偵測）
+    2. 財報法定公布窗期（3/31、5/15、8/14、11/14 附近交易日）
+    3. 每月營收公布窗期（每月 10 日附近交易日）
+    統計 T-5~T、T~T+5、T~T+20 之還原平均報酬率與上漲勝率。"""
+    if not px or len(px) < 60: return None
+    ds = [p[0] for p in px]; cls = [p[1] for p in px]; adj = [p[2] for p in px]
+    d0, d1 = dt.date.fromisoformat(ds[0]), dt.date.fromisoformat(ds[-1])
+
+    def nearest_after(target):
+        if target < d0 or target > d1: return None
+        iso = target.isoformat()
+        for i, d in enumerate(ds):
+            if d >= iso:
+                return i if (dt.date.fromisoformat(d) - target).days <= 7 else None
+        return None
+
+    # 1. 自動偵測除權息日：除權息當日 close 下調而 adjclose 平滑，故 adj/close 比值顯著跳升
+    ex_idx = []
+    for i in range(1, len(px)):
+        if cls[i - 1] > 0 and cls[i] > 0 and adj[i - 1] > 0 and adj[i] > 0:
+            jump = (adj[i] / cls[i]) / (adj[i - 1] / cls[i - 1]) - 1
+            if 0.001 <= jump <= 0.35 and (not ex_idx or i - ex_idx[-1] >= 10):
+                ex_idx.append(i)
+
+    # 2. 財報法定公布窗期（3/31 年報、5/15 Q1、8/14 Q2、11/14 Q3）
+    rep_idx = sorted({idx for y in range(d0.year, d1.year + 1) for m, day in ((3, 31), (5, 15), (8, 14), (11, 14))
+                      if (idx := nearest_after(dt.date(y, m, day))) is not None})
+
+    # 3. 每月營收公布窗期（每月 10 日）
+    rev_idx = sorted({idx for y in range(d0.year, d1.year + 1) for m in range(1, 13)
+                      if (idx := nearest_after(dt.date(y, m, 10))) is not None})
+
+    def stat(idxs, step):
+        vals = []
+        for i in idxs:
+            if step < 0 and i + step >= 0 and adj[i + step] > 0:
+                vals.append(adj[i] / adj[i + step] - 1)
+            elif step > 0 and i + step < len(adj) and adj[i] > 0:
+                vals.append(adj[i + step] / adj[i] - 1)
+        n = len(vals)
+        if n < 3: return dict(n=n, mean=None, win=None)
+        return dict(n=n, mean=float(np.mean(vals)), win=float(np.mean([v > 0 for v in vals])))
+
+    rows = []
+    for key, name, note, idxs in (
+        ("exdiv", "除權息日", "由還原股價比值自動偵測（含息報酬）", ex_idx),
+        ("report", "財報法定公布窗期", "3/31、5/15、8/14、11/14 附近交易日", rep_idx),
+        ("revenue", "每月營收公布窗期", "每月 10 日附近交易日", rev_idx),
+    ):
+        rows.append(dict(key=key, name=name, note=note, count=len(idxs), dates=[ds[i] for i in idxs[-8:]],
+                         pre5=stat(idxs, -5), post5=stat(idxs, 5), post20=stat(idxs, 20)))
+
+    # 客觀中性觀察摘要（不構成投資建議）
+    cands = [(r["name"], wnm, r[wk]["mean"], r[wk]["win"], r[wk]["n"])
+             for r in rows for wk, wnm in (("pre5", "事件前 5 日"), ("post5", "事件後 5 日"), ("post20", "事件後 20 日"))
+             if r[wk]["mean"] is not None]
+    if cands:
+        hi = max(cands, key=lambda x: x[2]); lo = min(cands, key=lambda x: x[2])
+        if abs(hi[2]) < 0.005 and abs(lo[2]) < 0.005:
+            summary = f"近 4 年（{ds[0][:4]}–{ds[-1][:4]}）各類事件前後平均波動皆接近 0%，沒有明顯固定方向。"
+        else:
+            summary = f"近 4 年（{ds[0][:4]}–{ds[-1][:4]}）樣本中，「{hi[0]}」的{hi[1]}平均表現最高（{sg(hi[2])}，勝率 {pc(hi[3], 0)}，{hi[4]} 次）；「{lo[0]}」的{lo[1]}相對最弱（{sg(lo[2])}，勝率 {pc(lo[3], 0)}，{lo[4]} 次）。"
+    else:
+        summary = "近 4 年有效事件樣本數不足，無法進行統計觀察。"
+    return dict(first=ds[0], last=ds[-1], rows=rows, summary=summary)
 
 
 # ---------- 結論 ----------
@@ -455,7 +539,7 @@ def analyze(code, with_alt=True):
     return dict(code=code, name=row["name"], market=row["market"], industry=row["industry"], fin=fin, price=price, price_date=px[-1][0], change=px[-1][1] / px[-2][1] - 1,
         verdict=v, score=sc["score"], groups=[dict(key=k, name=GROUP_NAME[k], score=x) for k, x in sc["groups"].items()], features=sc["features"], odds=odds(sc["score"]), base_win=CAL["base_win"],
         flags=flags, restricted_checked=data.restricted() is not None, pro=pro, con=con, range=dict(lo=price * float(np.exp(-sd)), hi=price * float(np.exp(sd)), pct=sd), returns=rets,
-        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), valuation=val, peg=peg_section(row, s["par_s"]), inst=institutions(code), volume=volume_section(px),
+        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), events=event_study(px), valuation=val, peg=peg_section(row, s["par_s"]), inst=institutions(code), volume=volume_section(px),
         eps={str(y): eps.get(str(y), [None] * 4) for y in s["years"]}, ttm=s["ttm"], quarters=s["quarters"][-12:], bal_hist=s["balance"][-12:],
         chart=dict(dates=[p[0] for p in px[-250:]], close=[p[2] for p in px[-250:]], ma20=ma(20), ma60=ma(60)),
         peers=[{k: x.get(k) for k in keep} for x in tops], peers_worth=ptop, self={k: row.get(k) for k in keep}, rank=rank, peer_count=len(peers),
