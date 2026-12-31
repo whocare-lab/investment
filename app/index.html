@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="dark">
+<html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>2027《羊眉吐氣》股票戰情室</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090d14'/%3E%3Cpath d='M6 22l6-7 5 4 9-10' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='9' r='2.5' fill='%2310b981'/%3E%3C/svg%3E">
-<script>try{const t=localStorage.getItem('warroom_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+
 <style>
 :root,
 [data-theme="dark"]{
@@ -419,7 +419,7 @@ footer{color:var(--ink3);font-size:12.5px;line-height:1.65;margin-top:24px;paddi
 <p class="notice" role="note"><b>⚠ 僅供研究，不是投資建議</b><span>石頭哥、玫瑰姊小資族自用的分析工具，不推薦任何股票。投資有賺有賠，請自行判斷。</span></p>
 <div class="top-bar">
   <div class="brand-group"><h1>2027《羊眉吐氣》<span>股票戰情室</span></h1></div>
-  <button type="button" id="themeBtn" class="theme-btn" aria-label="切換深色或亮色主題">☀ 亮色模式</button>
+  <button type="button" id="themeBtn" class="theme-btn" aria-label="切換深色或亮色主題">🌙 深色終端</button>
 </div>
 <div class="ctrl-row">
   <div class="modes" role="tablist" aria-label="功能切換"><button type="button" id="m1" aria-pressed="true">分析一檔</button><button type="button" id="m3" aria-pressed="false">比較三檔</button><button type="button" id="mr" aria-pressed="false">📊 法人排行</button><button type="button" id="ms" aria-pressed="false">🔎 條件篩選</button></div>
@@ -440,10 +440,10 @@ const yi=x=>no(x)?'—':n(x/1e8,Math.abs(x)<1e10?1:0)+' 億';
 const chip=t=>t?`<span class="chip ${t}">${{good:'✓ 良好',ok:'○ 普通',warn:'△ 留意',bad:'✕ 警訊',info:'說明'}[t]}</span>`:'';
 const fmt=(k,v)=>k=='p'?p(v):k=='y'?(no(v)?'—':n(v,2)+'%'):n(v,+k[1]);
 
-// 主題切換（預設深色金融終端，可一鍵切至專業亮色模式）
+// 主題切換（每次開啟使用亮色）
 const themeBtn=$('#themeBtn');
 function syncThemeBtn(){const dark=document.documentElement.dataset.theme!=='light';themeBtn.textContent=dark?'☀ 亮色模式':'🌙 深色終端';themeBtn.setAttribute('aria-pressed',!dark)}
-themeBtn.onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('warroom_theme',next)}catch{}syncThemeBtn()};
+themeBtn.onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;syncThemeBtn()};
 syncThemeBtn();
 
 // 骨架屏系統（取代空白等待，避免畫面跳動）
@@ -591,6 +591,68 @@ function stickyBarHtml(d){
   const L=d.verdict.light;
   return`<div class="sticky-bar" id="stickyBar"><div class="sticky-ticker"><b>${esc(d.name)}</b><span class="st-code">${esc(d.code)}</span><span class="st-px">${n(d.price,2)}</span>${chg(d.change)}<span class="lamp-badge ${L}"><i class="lamp-dot"></i>${n(d.score)} 分</span></div><nav class="jump" id="jumpNav" aria-label="跳到段落"></nav><button type="button" class="top-btn" onclick="scrollTo({top:0,behavior:'smooth'})">↑ 頂部</button></div>`}
 
+const money=x=>no(x)?'—':n(x,2)+' 元';
+const valueTiles=rows=>`<div class="tiles two">${rows.map(([label,value])=>`<div class="tile"><span>${label}</span><b>${value}</b></div>`).join('')}</div>`;
+const scenarioField=(key,label,value,min,max)=>`<label class="sub">${label}<input type="number" step="any" min="${min}" max="${max}" data-assume="${key}" value="${value}"></label>`;
+function investCards(d){
+  const a=d.investment;
+  if(!a)return '';
+  const v=d.valuation[a.key],base=a.values?.[1],pb=a.key==='pb';
+  const priceCard=`<section class="card" data-sec="合理價">
+    <h2>合理價與安全邊際</h2>
+    ${base?`<p class="sub">以${pb?'每股淨值':'近四季 EPS'} ${money(a.unit)} × 歷史${v.name}中位數 ${n(v.band[1],2)} 倍估算。</p>
+    ${valueTiles([['目前股價',money(d.price)],['基準合理價',money(base)],['保守情境',money(a.values[0])],['樂觀情境',money(a.values[2])]])}
+    <div class="item"><h3>目前安全邊際 ${sp(a.margin)}</h3>
+    <p>${a.margin<0?'現價高於基準合理價，沒有折價空間。':a.margin>0?'現價低於基準合理價，仍需確認獲利能否維持。':'現價與基準合理價相同。'}</p></div>
+    <label>期望安全邊際 <b data-discount>20%</b><input style="padding:0;accent-color:var(--accent-hi)" type="range" min="0" max="50" step="1" value="20" data-base="${base}"></label>
+    <p aria-live="polite">對應股價 <b data-target>${money(base*.8)}</b></p>
+    <p class="sub">安全邊際＝1 − 現價 ÷ 基準合理價。保守、基準、樂觀依序採歷史 ${v.count} 筆正倍數的第 25、50、75 百分位。歷史估值可能失準，股價仍可能下跌。</p>`:
+    `<p>${(a.unit||0)<=0?'每股基礎數值為負、零或缺漏。':'歷史'+v.name+'有效資料不足 250 筆。'}暫不估算合理價與安全邊際。</p>`}
+    </section>`;
+  const returnsCard=`<section class="card" data-sec="投資效益"><h2>投資效益分析</h2>
+    <p class="sub">近四季 · ${esc(d.quarters.at(-1).q)} 截止</p>
+    ${d.fin?`${valueTiles([['股東權益報酬率 ROE',p(a.roe)],['每股盈餘 EPS',money(d.ttm.eps)]])}<p class="sub">金融業以負債經營，採 ROE 與每股盈餘觀察，略過一般企業的資本成本與自由現金流試算。</p>`:
+    `${valueTiles([['投入資本報酬率 ROIC',p(a.roic)],['股東權益報酬率 ROE',p(a.roe)],['資本支出',yi(a.capex)],['自由現金流 FCF',yi(a.fcf)]])}
+    <p class="sub">ROIC 以稅後營業利益除以期初與期末平均投入資本（權益＋有息負債−現金）。自由現金流為營業現金流扣除設備等資本支出。缺值以 — 顯示。</p>
+    ${no(a.debt_weight)?'<p class="sub">缺少市值或可用稅率，暫無法試算資金成本。</p>':
+    `<div class="item" data-debt="${a.debt_weight}" data-tax="${a.tax}" data-roic="${a.roic??''}">
+      <h3>資金成本與專案試算</h3><p class="sub">輸入值為示例，可自行調整。WACC 依權重加總股東要求報酬率與稅後借款成本。負債權重 ${p(a.debt_weight)}（有息負債與股票市值計算），有效稅率 ${p(a.tax)}。</p>
+      <div class="tiles two">${scenarioField('equity','股東要求報酬率（%）',10,0,100)}${scenarioField('debt','稅前借款成本（%）',3,0,100)}</div>
+      <p data-spread aria-live="polite"></p>
+      <details><summary>五年專案淨現值（NPV）</summary>
+      <div class="tiles two">${scenarioField('initial','期初投入（億元）',10,0.01,1e7)}${scenarioField('annual','每年淨流入（億元）',3,-1e7,1e7)}</div>
+      <p data-npv aria-live="polite"></p><p class="sub">以 WACC 折現五次等額年末現金流，再扣除期初投入。未計殘值。</p></details>
+    </div>`}`}
+    </section>`;
+  return `<div class="grid">${priceCard}${returnsCard}</div>`
+}
+function projectCalc(el){
+  const read=k=>{const input=el.querySelector('[data-assume="'+k+'"]');return input.validity.valid?input.valueAsNumber:NaN};
+  const w=+el.dataset.debt,rate=(1-w)*read('equity')/100+w*read('debt')/100*(1-el.dataset.tax);
+  const spread=el.dataset.roic===''?null:el.dataset.roic-rate;
+  el.querySelector('[data-spread]').textContent=Number.isFinite(rate)?'加權平均資金成本 WACC '+p(rate)+(no(spread)?'。ROIC 資料不足。':'。ROIC '+(spread>=0?'高於或等於':'低於')+'資金成本，差額 '+n(spread*100,2)+' 個百分點。'):'請填入 0 至 100 的成本假設。';
+  let npv=-read('initial');
+  for(let i=1;i<=5;i++)npv+=read('annual')/(1+rate)**i;
+  el.querySelector('[data-npv]').textContent=Number.isFinite(npv)?'專案淨現值 '+n(npv,2)+' 億元':'請確認試算欄位的數值。'
+}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.matches('[data-assume]'))projectCalc(t.closest('[data-debt]'));
+  if(t.matches('[data-base]')){
+    const card=t.closest('section');
+    card.querySelector('[data-discount]').textContent=t.value+'%';
+    card.querySelector('[data-target]').textContent=money(t.dataset.base*(1-t.value/100))
+  }
+});
+function compareValue(stocks){
+  if(!stocks.every(s=>s.investment))return '';
+  return `<section class="card"><h2>投資效益與合理價比較</h2><p class="sub">基準價採各公司歷史估值中位數。安全邊際為負表示現價高於估值。這些指標不計入一個月短期分數。</p>
+    ${scrollTable(`<table><thead><tr><th>公司</th><th>現價</th><th>基準合理價</th><th>安全邊際</th><th>ROIC</th><th>ROE</th><th>自由現金流</th></tr></thead><tbody>${stocks.map(s=>{
+      const a=s.investment;
+      return `<tr><td>${esc(s.name)}</td><td>${money(s.price)}</td><td>${money(a.values?.[1])}（${a.key==='pe'?'本益比':'淨值比'}）</td><td>${sp(a.margin)}</td><td>${p(a.roic)}</td><td>${p(a.roe)}</td><td>${yi(a.fcf)}</td></tr>`
+    }).join('')}</tbody></table>`)}<p class="sub">— 表示不適用或資料不足。點選下方完整分析可調整安全邊際與資金成本。</p></section>`
+}
+
 function render(d){
   lastStock=d;
   const v=d.verdict,o=d.odds,b=d.bal_hist.at(-1),q=d.quarters,L=v.light,years=Object.keys(d.eps);
@@ -622,6 +684,7 @@ function render(d){
     <p class="sub" style="margin-top:10px">2022 年以來 <b class="mono">${n(o.n)}</b> 次紀錄，已扣手續費與交易稅。</p>
   </div></section>
   ${tiles(d)}
+  ${investCards(d)}
   <div class="sec-label">籌碼與價格動能</div>
   ${flowCard(d)}
   <section class="card" id="pxCard" data-sec="股價走勢">${priceSectionHtml(d)}</section>
@@ -714,6 +777,7 @@ function buyAdvice(d){
 }
 function renderCmp(d){
   return`<section class="card fade-in">${buyAdvice(d)}<div class="trio">${d.stocks.map(s=>`<div>${gauge(s.score)}<b><span class="lamp-badge ${s.verdict.light}" style="margin-right:6px"><i class="lamp-dot"></i>${LW[s.verdict.light]}</span>${esc(s.name)}</b><span class="sub mono">${esc(s.code)}・${n(s.price,2)} 元</span></div>`).join('')}</div><div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px">${d.answers.map(a=>`<div class="tile"><span>${esc(a.q)}</span><b>${esc(a.a||'無法比較')}</b></div>`).join('')}</div></section>
+  ${compareValue(d.stocks)}
   <div class="grid cmp">${d.stocks.map(s=>`<section class="card"><div class="row"><p class="name"><b>${esc(s.name)}</b> <span class="code-pill">${esc(s.code)}</span></p><span class="lamp-badge ${s.verdict.light}"><i class="lamp-dot"></i>${n(s.score)} 分</span></div><p class="sub" style="margin-top:4px">${esc(s.industry)}・${esc(s.verdict.title)}・勝率 ${p(s.odds.win,0)}</p>${flowLine(s)}${s.flags.length?`<div class="flag"><ul>${s.flags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}<ul class="pro">${s.pro.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><ul class="con" style="margin:0">${s.con.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button data-go="${esc(s.code)}" style="margin-top:12px;width:100%">查看完整分析 →</button></section>`).join('')}</div>
   <section class="card"><h2>逐項比較</h2><p class="sub">綠底星號為該項最佳。不同產業在毛利率、負債與本益比上基準不同，請搭配產業特性判讀。</p>${scrollTable(`<table><thead><tr><th>項目</th>${d.stocks.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th style="text-align:left">怎麼看</th></tr></thead><tbody>${d.table.map(t=>`<tr><td>${esc(t.name)}</td>${t.values.map((v,i)=>`<td class="mono ${i===t.win?'win':''}">${i===t.win?'★ ':''}${fmt(t.fmt,v)}</td>`).join('')}<td class="how">${esc(t.how)}</td></tr>`).join('')}</tbody></table>`)}</section>
   <footer>這是用固定規則算出的研究工具，不是投資顧問，也不了解你的財務狀況。短期股價沒有人能準確預測，買賣前請自行判斷。</footer>`}
@@ -813,6 +877,7 @@ function bindPriceChart(){
 }
 
 function finish(){
+  out.querySelectorAll("[data-debt]").forEach(projectCalc);
   loadCal();bindPriceChart();
   const m=$('#method details');if(m)m.addEventListener('toggle',async()=>{try{$('#mbody').innerHTML=methodHtml(await api('/api/method'))}catch(e){$('#mbody').textContent=e.message}},{once:true});
   const nav=$('#jumpNav');if(!nav)return;

@@ -284,9 +284,41 @@ def valuation(code, row, peers):
         v = [x[f] for x in h if x[f] and x[f] > 0]; cur = row.get(k)
         p = float(np.mean([x < cur for x in v])) if len(v) > 100 and cur else None
         pv = [x[k] for x in peers if x.get(k) and x[k] > 0]; pm = float(np.median(pv)) if len(pv) >= 5 else None
-        out[k] = dict(name=nm, focus=k == focus, peer_median=pm, peer_text=None if not (cur and pm) else "公司目前幾乎沒賺錢，本益比會失真，請改看股價淨值比。" if k == "pe" and cur > 100 else f"比同業中間值{'貴' if cur > pm else '便宜'} {abs(cur/pm-1)*100:.0f}%。" if abs(cur / pm - 1) > .05 else "和同業中間值差不多。", value=cur, pos=p, median=float(np.median(v)) if v else None, tone=None if p is None else "good" if p < .33 else "ok" if p < .75 else "warn",
+        band = [float(x) for x in np.percentile(v, [25, 50, 75])] if len(v) >= 250 else None
+        out[k] = dict(band=band, count=len(v), name=nm, focus=k == focus, peer_median=pm, peer_text=None if not (cur and pm) else "公司目前幾乎沒賺錢，本益比會失真，請改看股價淨值比。" if k == "pe" and cur > 100 else f"比同業中間值{'貴' if cur > pm else '便宜'} {abs(cur/pm-1)*100:.0f}%。" if abs(cur / pm - 1) > .05 else "和同業中間值差不多。", value=cur, pos=p, median=float(np.median(v)) if v else None, tone=None if p is None else "good" if p < .33 else "ok" if p < .75 else "warn",
             plain="目前沒有可用數值（多半是虧損）。" if not cur else "歷史資料不足，無法比較。" if p is None else f"比過去約三年 {p*100:.0f}% 的日子都貴。" if p >= .5 else f"比過去約三年 {(1-p)*100:.0f}% 的日子都便宜。")
     return out
+
+
+def investment(s, row, val, price, fin):
+    """Historical multiples and capital efficiency are separate from the short-term score."""
+    t, b, old = s["ttm"], s["b"], s["old"]
+    key = "pb" if fin or val["pb"]["focus"] or (t["eps"] or 0) <= 0 else "pe"
+    unit = row.get("bvps") if key == "pb" else t["eps"]
+    band = val[key]["band"]
+    values = [unit * x for x in band] if band and (unit or 0) > 0 else None
+    margin = 1 - price / values[1] if values and price > 0 else None
+    r = dict(key=key, unit=unit, values=values, margin=margin, roe=t["roe"],
+             roic=None, tax=None, debt_weight=None, fcf=None, capex=None)
+    if fin:
+        return r
+    r["fcf"] = t["fcf"]
+    if ok(t["ocf"], t["fcf"]):
+        r["capex"] = t["ocf"] - t["fcf"]
+    op = s["struct"][0]
+    if not op or op["pre_amt"] <= 0 or b["date"] != s["quarters"][-1]["date"]:
+        return r
+    tax = (op["pre_amt"] - t["ni"]) / op["pre_amt"] if t["ni"] is not None else None
+    if tax is None or not 0 <= tax <= 1:
+        return r
+    r["tax"] = tax
+    if (row.get("mcap") or 0) > 0:
+        r["debt_weight"] = b["debt"] / (b["debt"] + row["mcap"])
+    if old and all(ok(x["equity"], x["cash"]) for x in (old, b)):
+        capital = [x["equity"] + x["debt"] - x["cash"] for x in (old, b)]
+        if min(capital) > 0:
+            r["roic"] = op["op_amt"] * (1 - tax) / np.mean(capital)
+    return r
 
 
 def peg_section(row, par):
@@ -539,7 +571,7 @@ def analyze(code, with_alt=True):
     return dict(code=code, name=row["name"], market=row["market"], industry=row["industry"], fin=fin, price=price, price_date=px[-1][0], change=px[-1][1] / px[-2][1] - 1,
         verdict=v, score=sc["score"], groups=[dict(key=k, name=GROUP_NAME[k], score=x) for k, x in sc["groups"].items()], features=sc["features"], odds=odds(sc["score"]), base_win=CAL["base_win"],
         flags=flags, restricted_checked=data.restricted() is not None, pro=pro, con=con, range=dict(lo=price * float(np.exp(-sd)), hi=price * float(np.exp(sd)), pct=sd), returns=rets,
-        cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), events=event_study(px), valuation=val, peg=peg_section(row, s["par_s"]), inst=institutions(code), volume=volume_section(px),
+        investment=investment(s, row, val, price, fin), cash=cash, cash_cmp=ccmp, structure=struct, balance=bal, compete=comp, season=season_section(s), months=month_returns(px), events=event_study(px), valuation=val, peg=peg_section(row, s["par_s"]), inst=institutions(code), volume=volume_section(px),
         eps={str(y): eps.get(str(y), [None] * 4) for y in s["years"]}, ttm=s["ttm"], quarters=s["quarters"][-12:], bal_hist=s["balance"][-12:],
         chart=dict(dates=[p[0] for p in px[-250:]], close=[p[2] for p in px[-250:]], ma20=ma(20), ma60=ma(60)),
         peers=[{k: x.get(k) for k in keep} for x in tops], peers_worth=ptop, self={k: row.get(k) for k in keep}, rank=rank, peer_count=len(peers),
@@ -571,7 +603,7 @@ def compare(codes):
     elif a["score"] < max(r["score"] for r in rs): head = f"{a['name']}燈號較好，另有公司分數較高但有警訊"
     else: head = f"{a['name']}短期分數最高" + ("，但也只到觀望" if a["verdict"]["level"] == 1 else "")
     return dict(head=head, recommendation=worth(rs), answers=[dict(q="誰最會賺（ROE）", a=w("roe")), dict(q="誰的一年投資報酬率最高", a=w("y1")), dict(q="誰的每股淨值最高", a=w("bvps")), dict(q="誰相對淨值最便宜", a=w("pb"))],
-                stocks=[{k: r[k] for k in ("code", "name", "industry", "price", "verdict", "score", "odds", "flags", "pro", "con", "volume", "inst")} for r in rs], table=table)
+                stocks=[{k: r[k] for k in ("code", "name", "industry", "price", "verdict", "score", "odds", "flags", "pro", "con", "volume", "inst", "investment")} for r in rs], table=table)
 
 
 def method(): return {k: CAL[k] for k in ("tables", "spread", "n", "stocks", "first", "last", "cost", "base_win")}

@@ -12,6 +12,27 @@ S = lambda n, o, f=None: dict(ttm=dict(ni=n, ocf=o, fcf=f, eps=1))
 
 
 class T(unittest.TestCase):
+    def test_investment(self):
+        b = dict(date="2026-09-30", equity=90, debt=30, cash=20)
+        s = dict(ttm=dict(eps=5, ni=16, roe=.16, ocf=25, fcf=15),
+                 b=b, old=dict(b, equity=70), quarters=[dict(date=b["date"])],
+                 struct=[dict(pre_amt=20, op_amt=18)])
+        val = dict(pe=dict(band=[10, 15, 20]), pb=dict(band=[1, 2, 3], focus=False))
+        def calc(fin=False):
+            return engine.investment(s, dict(bvps=20, mcap=120), val, 60, fin)
+        a = calc()
+        self.assertEqual(a["values"], [50, 75, 100])
+        self.assertAlmostEqual(a["margin"], .2)
+        self.assertAlmostEqual(a["roic"], .16)
+        self.assertEqual((a["capex"], a["debt_weight"]), (10, .2))
+        self.assertEqual((calc(True)["margin"], calc(True)["roic"]), (-.5, None))
+        s["ttm"]["eps"] = -1
+        self.assertEqual(calc()["key"], "pb")
+        val["pb"]["band"] = None
+        s["old"] = None
+        self.assertIsNone(calc()["margin"])
+        self.assertIsNone(calc()["roic"])
+
     def test_peg(self):
         ds = [f"{y}-{m}" for y in range(2022, 2027) for m in ("03-31", "06-30", "09-30", "12-31")]
         f = lambda a, pe=20, ind="24": engine.peg_section(dict(pe=pe, ind=ind), {d: a[i // 4] for i, d in enumerate(ds)})
