@@ -78,6 +78,9 @@ class T(unittest.TestCase):
         self.assertEqual(g((60, 0), (80, 1))["codes"], ["0"])  # 有警訊的高分股不能勝過綠燈
         self.assertEqual((g((30, 0), (40, 0))["light"], g((30, 0), (40, 0))["codes"], g((50, 0), (30, 0))["light"]), ("red", [], "yellow")); self.assertIsNone(g((60, 0)))
 
+        self.assertEqual(g((60, 0), (64, 0), (61, 0))["codes"], ["1", "2", "0"])
+        self.assertEqual(g((60, 0), (65, 0), (85, 1))["codes"], ["1"])
+
     def test_structure(self):
         x = dict(rev=100, cost=.6, opex=.2, op=.2, other=.0, tax=.04, net=.16, turn=.8, lev=1.5); g = lambda a, b=None: engine.structure_section(dict(struct=[a, b]))
         self.assertEqual(g(x)["tone"], "good"); self.assertEqual(g(dict(x, op=-.1, other=.3))["tone"], "bad"); self.assertEqual(g(dict(x, op=.1, other=.1))["title"], "獲利有不少來自業外")

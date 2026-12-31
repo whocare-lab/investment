@@ -570,7 +570,7 @@ def compare(codes):
     elif a["verdict"]["level"] == b["verdict"]["level"] and a["score"] - b["score"] < 5: head = f"{a['name']}和{b['name']}短期條件差不多"
     elif a["score"] < max(r["score"] for r in rs): head = f"{a['name']}燈號較好，另有公司分數較高但有警訊"
     else: head = f"{a['name']}短期分數最高" + ("，但也只到觀望" if a["verdict"]["level"] == 1 else "")
-    return dict(head=head, answers=[dict(q="誰最會賺（ROE）", a=w("roe")), dict(q="誰的一年投資報酬率最高", a=w("y1")), dict(q="誰的每股淨值最高", a=w("bvps")), dict(q="誰相對淨值最便宜", a=w("pb"))],
+    return dict(head=head, recommendation=worth(rs), answers=[dict(q="誰最會賺（ROE）", a=w("roe")), dict(q="誰的一年投資報酬率最高", a=w("y1")), dict(q="誰的每股淨值最高", a=w("bvps")), dict(q="誰相對淨值最便宜", a=w("pb"))],
                 stocks=[{k: r[k] for k in ("code", "name", "industry", "price", "verdict", "score", "odds", "flags", "pro", "con", "volume", "inst")} for r in rs], table=table)
 
 

@@ -694,8 +694,26 @@ function methodHtml(m){const t=(x,nm)=>`<h3 style="margin-top:14px">${nm}</h3>${
   <p style="margin-top:6px">每月最高分的五分之一，比最低分的五分之一平均多賺：設計期間 <b>${p(s.train.mean)}</b>，之後的驗收期間 <b>${p(s.test.mean)}</b>（誤差範圍 ${p(s.test.lo)} 到 ${p(s.test.hi)}，下緣碰到 0，所以不能排除是運氣）。</p>${t(m.tables.train,'設計期間 2022–2024')}${t(m.tables.test,'驗收期間 2025–2026（沒有用來設計公式）')}
   <p class="sub" style="margin-top:10px">限制：樣本幾乎都是存活到現在的公司，結果可能偏樂觀；紅色警訊的調降規則是風險控管常識，沒有另外回測。</p>`}
 
+function buyAdvice(d){
+  const w=d.recommendation;
+  if(!w)return `<h2>${esc(d.head)}</h2>`;
+  const picks=w.codes.map(code=>d.stocks.find(s=>s.code===code));
+  const names=picks.map(s=>esc(s.name)).join('、');
+  const title=w.light==='green'?(picks.length>1?'條件接近，可一起考慮':'優先考慮')+'：'+names
+    :w.light==='yellow'?'先觀望，追蹤 '+names:'全部偏弱，暫不買進';
+  const reasons=(picks.length?picks:d.stocks).map(s=>{
+    const risk=s.flags[0]||s.con[0];
+    const pro=w.light!=='red'&&s.pro[0];
+    return `<p style="margin-top:8px"><b>${esc(s.name)}（${n(s.score)} 分）</b>${pro?esc(pro):''}${risk?' 留意：'+esc(risk):''}</p>`
+  }).join('');
+  const blocked=d.stocks.filter(s=>s.flags.length&&s.score>w.score&&!w.codes.includes(s.code));
+  return `<div class="sub">未來一個月 · 哪一檔比較值得買？</div>
+    <h2 style="font-size:24px;margin:6px 0"><span class="lamp-badge ${w.light}">${LW[w.light]}</span> ${title}</h2>
+    ${reasons}${blocked.length?`<p class="flag">${blocked.map(s=>esc(s.name)+'：'+esc(s.flags[0])).join('、')}。分數雖高，因警訊調降燈號。</p>`:''}
+    <p class="sub" style="margin-top:10px">先看風險調整後的燈號，再比短期分數。只有綠燈列入考慮，同燈號與領先者相差不到 5 分就並列。</p>`
+}
 function renderCmp(d){
-  return`<section class="card fade-in"><h2 style="font-size:24px">${esc(d.head)}</h2><div class="trio">${d.stocks.map(s=>`<div>${gauge(s.score)}<b><span class="lamp-badge ${s.verdict.light}" style="margin-right:6px"><i class="lamp-dot"></i>${LW[s.verdict.light]}</span>${esc(s.name)}</b><span class="sub mono">${esc(s.code)}・${n(s.price,2)} 元</span></div>`).join('')}</div><div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px">${d.answers.map(a=>`<div class="tile"><span>${esc(a.q)}</span><b>${esc(a.a||'無法比較')}</b></div>`).join('')}</div></section>
+  return`<section class="card fade-in">${buyAdvice(d)}<div class="trio">${d.stocks.map(s=>`<div>${gauge(s.score)}<b><span class="lamp-badge ${s.verdict.light}" style="margin-right:6px"><i class="lamp-dot"></i>${LW[s.verdict.light]}</span>${esc(s.name)}</b><span class="sub mono">${esc(s.code)}・${n(s.price,2)} 元</span></div>`).join('')}</div><div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px">${d.answers.map(a=>`<div class="tile"><span>${esc(a.q)}</span><b>${esc(a.a||'無法比較')}</b></div>`).join('')}</div></section>
   <div class="grid cmp">${d.stocks.map(s=>`<section class="card"><div class="row"><p class="name"><b>${esc(s.name)}</b> <span class="code-pill">${esc(s.code)}</span></p><span class="lamp-badge ${s.verdict.light}"><i class="lamp-dot"></i>${n(s.score)} 分</span></div><p class="sub" style="margin-top:4px">${esc(s.industry)}・${esc(s.verdict.title)}・勝率 ${p(s.odds.win,0)}</p>${flowLine(s)}${s.flags.length?`<div class="flag"><ul>${s.flags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}<ul class="pro">${s.pro.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><ul class="con" style="margin:0">${s.con.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button data-go="${esc(s.code)}" style="margin-top:12px;width:100%">查看完整分析 →</button></section>`).join('')}</div>
   <section class="card"><h2>逐項比較</h2><p class="sub">綠底星號為該項最佳。不同產業在毛利率、負債與本益比上基準不同，請搭配產業特性判讀。</p>${scrollTable(`<table><thead><tr><th>項目</th>${d.stocks.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th style="text-align:left">怎麼看</th></tr></thead><tbody>${d.table.map(t=>`<tr><td>${esc(t.name)}</td>${t.values.map((v,i)=>`<td class="mono ${i===t.win?'win':''}">${i===t.win?'★ ':''}${fmt(t.fmt,v)}</td>`).join('')}<td class="how">${esc(t.how)}</td></tr>`).join('')}</tbody></table>`)}</section>
   <footer>這是用固定規則算出的研究工具，不是投資顧問，也不了解你的財務狀況。短期股價沒有人能準確預測，買賣前請自行判斷。</footer>`}
